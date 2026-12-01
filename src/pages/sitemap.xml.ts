@@ -11,10 +11,14 @@ export const GET: APIRoute = ({ site }) => {
     (path) => !isNoindexRoute(path)
   );
 
+  // Every page is rebuilt on deploy (and data-driven pages change with it), so
+  // the build time is the honest last-modified date for each URL.
+  const lastmod = new Date().toISOString();
+
   const entries = paths
     .map((path) => {
       const route = path.endsWith("/") ? path : `${path}/`;
-      return `  <url><loc>${new URL(route, origin).href}</loc></url>`;
+      return `  <url><loc>${new URL(route, origin).href}</loc><lastmod>${lastmod}</lastmod></url>`;
     })
     .join("\n");
 
