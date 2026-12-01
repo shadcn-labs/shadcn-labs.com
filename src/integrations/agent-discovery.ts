@@ -84,10 +84,11 @@ const markdownRouteHeaders = (tokens?: number) => {
   return headers;
 };
 
-// Browsers send `text/html` without `text/markdown` or a zero quality, which
-// always negotiates to HTML, so those requests skip the edge functions.
-// Everything else is negotiated. The three conditions are disjoint, so no
-// request runs a function twice.
+// A request that names `text/html` without its own `q` parameter (so quality
+// 1, the maximum) and never names `text/markdown` always negotiates to HTML:
+// wildcards can only tie it, and ties prefer HTML. Browsers send exactly
+// that, so they skip the edge functions; everything else is negotiated. The
+// three conditions are disjoint, so no request runs a function twice.
 const MARKDOWN: HeaderCondition = {
   key: "accept",
   type: "header",
@@ -101,10 +102,9 @@ const NEGOTIABLE: Pick<VercelRoute, "has" | "missing">[] = [
     ],
   },
   {
+    // `text/html;q=…` (any parameter list before the next comma).
     has: [
-      { key: "accept", type: "header", value: ".*text/html.*" },
-      // `q=0`, `q=0.`, `q=0.000`: an exclusion that can flip the result.
-      { key: "accept", type: "header", value: ".*q=0(?:\\.0*)?(?![.0-9]).*" },
+      { key: "accept", type: "header", value: ".*text/html\\s*;[^,]*q=.*" },
     ],
     missing: [MARKDOWN],
   },

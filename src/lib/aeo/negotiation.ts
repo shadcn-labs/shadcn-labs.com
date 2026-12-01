@@ -95,7 +95,12 @@ export const negotiate = (
     (r) =>
       r.type === "text" && (r.subtype === "html" || r.subtype === "markdown")
   );
-  if (!explicit && isAiAgent(userAgent)) {
+  // Agents get Markdown by default, unless a wildcard refuses it (`*/*;q=0`).
+  if (
+    !explicit &&
+    qualityOf(ranges, "markdown") !== 0 &&
+    isAiAgent(userAgent)
+  ) {
     return "markdown";
   }
   if (ranges.length === 0) {
@@ -201,7 +206,10 @@ export const createAgentMiddleware =
 
 /**
  * Vercel edge function for unmatched paths: a 404 whose body is negotiated
- * like the pages, Markdown for agents and the HTML 404 page otherwise.
+ * like the pages, Markdown when preferred and the HTML 404 page otherwise.
+ * When neither type is acceptable, it still sends the HTML 404 rather than a
+ * 406: RFC 9110 §12.5.1 lets a server disregard `Accept`, and "this path does
+ * not exist" is the more useful answer.
  */
 export const createNotFoundHandler =
   (bodies: { html: string; markdown: string }) =>

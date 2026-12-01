@@ -28,6 +28,7 @@ describe("negotiate", () => {
     ["text/html;q=0.5, text/markdown;q=0.5", "html"],
     ["text/*;q=0.5, text/markdown;q=0", "html"],
     ["text/html;q=0, text/*;q=1", "markdown"],
+    ["text/html;q=0.5, */*;q=1", "markdown"],
     ["*/*", "html"],
     ["image/png", null],
     ["text/markdown;q=0", null],
@@ -39,6 +40,10 @@ describe("negotiate", () => {
     expect(negotiate("*/*", GPTBOT)).toBe("markdown");
     expect(negotiate(null, "Claude-User/1.0")).toBe("markdown");
     expect(negotiate("text/html", GPTBOT)).toBe("html");
+  });
+
+  it("does not serve agents Markdown that their Accept refuses", () => {
+    expect(negotiate("*/*;q=0", GPTBOT)).toBeNull();
   });
 });
 
@@ -162,18 +167,20 @@ describe("createNotFoundHandler", () => {
     expect(await response.text()).toBe("# 404: Page not found\n");
   });
 
-  it.each(["text/html, text/markdown;q=0", "text/html, text/markdown;q=0.5"])(
-    "keeps the HTML 404 for Accept %j",
-    async (accept) => {
-      const response = handler(request("/nope", { accept }));
+  it.each([
+    "text/html, text/markdown;q=0",
+    "text/html, text/markdown;q=0.5",
+    // Neither acceptable: still the HTML 404, not a 406.
+    "text/html;q=0, text/markdown;q=0",
+  ])("keeps the HTML 404 for Accept %j", async (accept) => {
+    const response = handler(request("/nope", { accept }));
 
-      expect(response.status).toBe(404);
-      expect(response.headers.get("content-type")).toBe(
-        "text/html; charset=utf-8"
-      );
-      expect(await response.text()).toBe("<h1>Page not found</h1>");
-    }
-  );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toBe(
+      "text/html; charset=utf-8"
+    );
+    expect(await response.text()).toBe("<h1>Page not found</h1>");
+  });
 });
 
 describe("buildEdgeFunctionSource", () => {

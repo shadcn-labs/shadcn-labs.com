@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AGENT_PAGES } from "@/constants/agent-discovery";
 import { isNoindexRoute } from "@/constants/noindex";
 import { ROUTES } from "@/constants/routes";
+import { negotiate } from "@/lib/aeo/negotiation";
 
 import {
   addAgentRoutes,
@@ -42,6 +43,14 @@ const matches = (route: Route, accept: string) =>
   (route.missing ?? []).every((c) => !new RegExp(c.value, "u").test(accept));
 const BROWSER =
   "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+// Requests the routes may answer with HTML without negotiating.
+const HTML_ONLY_ACCEPTS = [
+  BROWSER,
+  "text/html",
+  "text/html, */*;q=0",
+  "text/html,text/*;q=1",
+  "application/json, text/html",
+];
 const NEGOTIABLE_ACCEPTS = [
   "text/markdown",
   "text/html, text/markdown;q=0",
@@ -50,6 +59,8 @@ const NEGOTIABLE_ACCEPTS = [
   "image/png",
   "text/html;q=0, text/*;q=1",
   "text/html;q=0.0, */*",
+  "text/html;q=0.5, */*;q=1",
+  "text/html;q=0.5",
 ];
 
 describe("AGENT_PAGES", () => {
@@ -112,11 +123,24 @@ describe("addAgentRoutes", () => {
     ]) {
       expect(pages.test(path)).toBe(false);
     }
-    for (const accept of [BROWSER, "text/html", "text/html;q=0.5"]) {
+    for (const accept of HTML_ONLY_ACCEPTS) {
       expect(negotiation.filter((r) => matches(r, accept))).toHaveLength(0);
     }
     for (const accept of NEGOTIABLE_ACCEPTS) {
       expect(negotiation.filter((r) => matches(r, accept))).toHaveLength(1);
+    }
+  });
+
+  it("only skips negotiation for requests that negotiate to HTML anyway", () => {
+    const negotiation = build().filter(
+      (r) => r.middlewarePath === NEGOTIATION_FUNCTION
+    );
+    for (const accept of [...HTML_ONLY_ACCEPTS, ...NEGOTIABLE_ACCEPTS]) {
+      if (negotiation.every((r) => !matches(r, accept))) {
+        for (const userAgent of ["Mozilla/5.0", "GPTBot/1.2"]) {
+          expect(negotiate(accept, userAgent)).toBe("html");
+        }
+      }
     }
   });
 
