@@ -13,23 +13,63 @@ import {
 const skillMd = (name: string, description = "Does a thing. Use when asked.") =>
   `---\nname: ${name}\ndescription: >-\n  ${description}\n---\n\n# ${name}\n`;
 
-// Mirrors a GitHub codeload tarball: everything under `<repo>-<ref>/`.
-const githubTarball = (files: Record<string, string>) =>
-  new Uint8Array(
-    gzipSync(
-      createTar([
-        { data: "# Skills", name: "skills-main/README.md" },
-        ...Object.entries(files).map(([name, data]) => ({
-          attrs: {
-            mode: name.endsWith(".py") ? "755" : "644",
-            mtime: 1_700_000_000_000,
-          },
-          data,
-          name: `skills-main/skills/${name}`,
-        })),
-      ])
-    )
+// A pax record is "<length> path=<value>\n", where <length> counts itself.
+const paxRecord = (path: string) => {
+  const body = ` path=${path}\n`;
+  let length = Buffer.byteLength(body) + 1;
+  while (String(length).length + Buffer.byteLength(body) !== length) {
+    length = String(length).length + Buffer.byteLength(body);
+  }
+  return `${length}${body}`;
+};
+
+// nanotar only writes the 100-byte ustar name field, so mark a header as a
+// pax extended header ("x") and recompute its checksum by hand.
+const markPaxHeader = (tar: Uint8Array, offset: number) => {
+  const header = tar.subarray(offset, offset + 512);
+  header[156] = "x".codePointAt(0) ?? 0;
+  header.fill(0x20, 148, 156);
+  const checksum = header.reduce((sum, byte) => sum + byte, 0);
+  header.set(
+    new TextEncoder().encode(`${checksum.toString(8).padStart(6, "0")}\0 `),
+    148
   );
+};
+
+// Mirrors a GitHub codeload tarball: everything under `<repo>-<ref>/`, with
+// names over 100 bytes carried by a pax header, as `git archive` writes them.
+const githubTarball = (files: Record<string, string>) => {
+  const entries: {
+    attrs?: { mode: string; mtime: number };
+    data: string;
+    name: string;
+  }[] = [{ data: "# Skills", name: "skills-main/README.md" }];
+  const paxIndexes: number[] = [];
+  for (const [name, data] of Object.entries(files)) {
+    const path = `skills-main/skills/${name}`;
+    if (Buffer.byteLength(path) > 100) {
+      paxIndexes.push(entries.length);
+      entries.push({ data: paxRecord(path), name: "pax_header" });
+    }
+    entries.push({
+      attrs: {
+        mode: name.endsWith(".py") ? "755" : "644",
+        mtime: 1_700_000_000_000,
+      },
+      data,
+      name: Buffer.byteLength(path) > 100 ? "long_name" : path,
+    });
+  }
+  const tar = createTar(entries);
+  let offset = 0;
+  for (const [index, entry] of entries.entries()) {
+    if (paxIndexes.includes(index)) {
+      markPaxHeader(tar, offset);
+    }
+    offset += 512 + Math.ceil(Buffer.byteLength(entry.data) / 512) * 512;
+  }
+  return new Uint8Array(gzipSync(tar));
+};
 
 const sha256 = (data: Uint8Array) =>
   `sha256:${createHash("sha256").update(data).digest("hex")}`;
@@ -102,6 +142,34 @@ describe("parseSkillsTarball", () => {
       })
     );
 
+    expect(skills.map((skill) => skill.name)).toEqual(["good"]);
+  });
+
+  it("drops only the skill whose frontmatter is not valid YAML", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const skills = await parseSkillsTarball(
+      githubTarball({
+        "broken/SKILL.md": "---\nname: broken\ndescription: [unfinished\n---\n",
+        "good/SKILL.md": skillMd("good"),
+      })
+    );
+
+    expect(skills.map((skill) => skill.name)).toEqual(["good"]);
+  });
+
+  it("skips skills with paths over the 100-byte tar name limit", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // 59 characters but 104 bytes in UTF-8.
+    const longName = `references/${"é".repeat(45)}.md`;
+    const skills = await parseSkillsTarball(
+      githubTarball({
+        "accented/SKILL.md": skillMd("accented"),
+        [`accented/${longName}`]: "# Long",
+        "good/SKILL.md": skillMd("good"),
+      })
+    );
+
+    expect(longName.length).toBeLessThan(100);
     expect(skills.map((skill) => skill.name)).toEqual(["good"]);
   });
 });

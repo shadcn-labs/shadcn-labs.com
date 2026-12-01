@@ -128,6 +128,35 @@ describe("buildIssuesMarkdown", () => {
     expect(markdown).toContain("Last updated 2026-12-01T00:00:00.000Z.");
   });
 
+  it("keeps issue links intact when titles contain brackets", () => {
+    const markdown = buildIssuesMarkdown({
+      fetchedAt: null,
+      groups: [
+        {
+          count: 1,
+          issues: [
+            {
+              comments: 0,
+              created_at: "2026-11-30T00:00:00Z",
+              html_url: "https://github.com/shadcn-labs/termcn/issues/8",
+              labels: [],
+              number: 8,
+              repository_url: "https://api.github.com/repos/shadcn-labs/termcn",
+              title: "Fix ] in [Spinner] \\ label",
+            },
+          ],
+          name: "termcn",
+          url: "https://github.com/shadcn-labs/termcn",
+        },
+      ],
+      stale: false,
+    });
+
+    expect(markdown).toContain(
+      String.raw`- [#8 Fix \] in \[Spinner\] \\ label](https://github.com/shadcn-labs/termcn/issues/8)`
+    );
+  });
+
   it("says when GitHub data is unavailable", () => {
     expect(
       buildIssuesMarkdown({ fetchedAt: null, groups: null, stale: false })

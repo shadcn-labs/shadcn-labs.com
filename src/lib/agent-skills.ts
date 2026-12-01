@@ -49,7 +49,13 @@ const readFrontmatter = (markdown: string) => {
   if (yaml === undefined) {
     return null;
   }
-  const data: unknown = parseYaml(yaml);
+  let data: unknown;
+  try {
+    data = parseYaml(yaml);
+  } catch {
+    // Invalid YAML disqualifies only this skill, not the whole repository.
+    return null;
+  }
   if (typeof data !== "object" || data === null) {
     return null;
   }
@@ -95,7 +101,7 @@ const buildSkill = (name: string, files: SkillFile[]): AgentSkill | null => {
     : null;
   if (!(skillMd && frontmatter) || frontmatter.name !== name) {
     console.warn(
-      `[agent-skills] Skipping "${name}": SKILL.md needs frontmatter whose name matches the directory.`
+      `[agent-skills] Skipping "${name}": SKILL.md needs valid frontmatter whose name matches the directory.`
     );
     return null;
   }
@@ -108,10 +114,13 @@ const buildSkill = (name: string, files: SkillFile[]): AgentSkill | null => {
     );
     return null;
   }
-  const longPath = files.find((file) => file.path.length > MAX_TAR_PATH_LENGTH);
+  // The ustar name field holds 100 bytes; multi-byte UTF-8 names fill it sooner.
+  const longPath = files.find(
+    (file) => Buffer.byteLength(file.path, "utf-8") > MAX_TAR_PATH_LENGTH
+  );
   if (longPath) {
     console.warn(
-      `[agent-skills] Skipping "${name}": "${longPath.path}" exceeds ${MAX_TAR_PATH_LENGTH} characters.`
+      `[agent-skills] Skipping "${name}": "${longPath.path}" exceeds ${MAX_TAR_PATH_LENGTH} bytes.`
     );
     return null;
   }

@@ -9,8 +9,12 @@ import {
   buildTwinManifest,
   HOMEPAGE_LINK_HEADER,
   NEGOTIATION_FUNCTION,
+  NOT_FOUND_FUNCTION,
 } from "../src/integrations/agent-discovery";
-import type { VercelOutputConfig } from "../src/integrations/agent-discovery";
+import type {
+  VercelOutputConfig,
+  VercelRoute as Route,
+} from "../src/integrations/agent-discovery";
 
 // Shape written by @astrojs/vercel for this site.
 const adapterConfig = (): VercelOutputConfig => ({
@@ -29,8 +33,24 @@ const adapterConfig = (): VercelOutputConfig => ({
 
 const tokens = { "about.md": 512, "index.md": 700, "not-found.md": 90 };
 const build = () => addAgentRoutes(adapterConfig(), [], tokens).routes ?? [];
-const filesystemIndex = (routes: ReturnType<typeof build>) =>
+
+const filesystemIndex = (routes: Route[]) =>
   routes.findIndex((r) => r.handle === "filesystem");
+// Whether Vercel's `has`/`missing` header conditions match this Accept value.
+const matches = (route: Route, accept: string) =>
+  (route.has ?? []).every((c) => new RegExp(c.value, "u").test(accept)) &&
+  (route.missing ?? []).every((c) => !new RegExp(c.value, "u").test(accept));
+const BROWSER =
+  "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+const NEGOTIABLE_ACCEPTS = [
+  "text/markdown",
+  "text/html, text/markdown;q=0",
+  "*/*",
+  "",
+  "image/png",
+  "text/html;q=0, text/*;q=1",
+  "text/html;q=0.0, */*",
+];
 
 describe("AGENT_PAGES", () => {
   it("covers every indexable route", () => {
@@ -50,7 +70,7 @@ describe("addAgentRoutes", () => {
     expect(about).toBeLessThan(filesystemIndex(routes));
     expect(routes[about].headers).toEqual({
       Link: '</about.md>; rel="alternate"; type="text/markdown"',
-      Vary: "Accept",
+      Vary: "Accept, User-Agent",
     });
     expect(routes.find((r) => r.src === "^/$")?.headers?.Link).toBe(
       HOMEPAGE_LINK_HEADER
@@ -70,22 +90,15 @@ describe("addAgentRoutes", () => {
     });
   });
 
-  it("negotiates pages in middleware, skipping ordinary browser requests", () => {
+  it("negotiates pages in middleware unless the request is certain to get HTML", () => {
     const routes = build();
     const negotiation = routes.filter(
       (r) => r.middlewarePath === NEGOTIATION_FUNCTION
     );
     const pages = new RegExp(negotiation[0].src ?? "$^", "u");
-    const accepts = (route: (typeof negotiation)[number], accept: string) =>
-      (route.has ?? []).every((c) => new RegExp(c.value, "u").test(accept)) &&
-      (route.missing ?? []).every(
-        (c) => !new RegExp(c.value, "u").test(accept)
-      );
-    const browser =
-      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
-    expect(negotiation).toHaveLength(2);
-    expect(routes.indexOf(negotiation[1])).toBeLessThan(
+    expect(negotiation).toHaveLength(3);
+    expect(routes.indexOf(negotiation[2])).toBeLessThan(
       filesystemIndex(routes)
     );
     for (const path of ["/", "/about", "/about/", "/sponsors", "/issues"]) {
@@ -99,27 +112,29 @@ describe("addAgentRoutes", () => {
     ]) {
       expect(pages.test(path)).toBe(false);
     }
-    expect(negotiation.filter((r) => accepts(r, browser))).toHaveLength(0);
-    for (const accept of ["text/markdown", "*/*", "", "image/png"]) {
-      expect(negotiation.filter((r) => accepts(r, accept))).toHaveLength(1);
+    for (const accept of [BROWSER, "text/html", "text/html;q=0.5"]) {
+      expect(negotiation.filter((r) => matches(r, accept))).toHaveLength(0);
+    }
+    for (const accept of NEGOTIABLE_ACCEPTS) {
+      expect(negotiation.filter((r) => matches(r, accept))).toHaveLength(1);
     }
   });
 
-  it("returns a Markdown 404 with AEO headers only after real routes miss", () => {
+  it("negotiates 404 bodies after real routes miss, under the same conditions", () => {
     const routes = build();
-    const markdown404 = routes.findIndex((r) => r.dest === "/not-found.md");
+    const notFound = routes.filter((r) => r.dest === NOT_FOUND_FUNCTION);
     const html404 = routes.findIndex((r) => r.dest === "/404.html");
 
-    expect(markdown404).toBe(html404 - 1);
-    expect(markdown404).toBeGreaterThan(
+    expect(notFound).toHaveLength(3);
+    expect(routes.indexOf(notFound[0])).toBeGreaterThan(
       routes.findIndex((r) => r.dest === "_render")
     );
-    expect(routes[markdown404]).toMatchObject({
-      headers: { "X-Markdown-Tokens": "90", "X-Robots-Tag": "noindex" },
-      src: "^/.*$",
-      status: 404,
-    });
-    expect(routes[html404].headers).toEqual({ Vary: "Accept" });
+    expect(routes.indexOf(notFound[2])).toBe(html404 - 1);
+    for (const accept of NEGOTIABLE_ACCEPTS) {
+      expect(notFound.filter((r) => matches(r, accept))).toHaveLength(1);
+    }
+    expect(notFound.filter((r) => matches(r, BROWSER))).toHaveLength(0);
+    expect(routes[html404].headers).toEqual({ Vary: "Accept, User-Agent" });
   });
 
   it("allows cross-origin reads of the discovery documents", () => {

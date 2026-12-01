@@ -4,12 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createAgentMiddleware,
+  createNotFoundHandler,
   markdownTwinPath,
   negotiate,
 } from "@/lib/aeo/negotiation";
 import type { TwinManifest } from "@/lib/aeo/negotiation";
 
-import { buildMiddlewareSource } from "../src/integrations/agent-discovery";
+import { buildEdgeFunctionSource } from "../src/integrations/agent-discovery";
 
 const BROWSER =
   "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,*/*;q=0.8";
@@ -26,26 +27,18 @@ describe("negotiate", () => {
     ["text/html, text/markdown;q=0.5", "html"],
     ["text/html;q=0.5, text/markdown;q=0.5", "html"],
     ["text/*;q=0.5, text/markdown;q=0", "html"],
+    ["text/html;q=0, text/*;q=1", "markdown"],
     ["*/*", "html"],
     ["image/png", null],
     ["text/markdown;q=0", null],
   ])("Accept %j -> %s", (accept, format) => {
-    expect(negotiate(accept, "curl/8.0").format).toBe(format);
+    expect(negotiate(accept, "curl/8.0")).toBe(format);
   });
 
   it("serves Markdown to registered AI agents unless they name a type", () => {
-    expect(negotiate("*/*", GPTBOT)).toEqual({
-      byUserAgent: true,
-      format: "markdown",
-    });
-    expect(negotiate(null, "Claude-User/1.0")).toEqual({
-      byUserAgent: true,
-      format: "markdown",
-    });
-    expect(negotiate("text/html", GPTBOT)).toEqual({
-      byUserAgent: false,
-      format: "html",
-    });
+    expect(negotiate("*/*", GPTBOT)).toBe("markdown");
+    expect(negotiate(null, "Claude-User/1.0")).toBe("markdown");
+    expect(negotiate("text/html", GPTBOT)).toBe("html");
   });
 });
 
@@ -85,7 +78,7 @@ describe("createAgentMiddleware", () => {
     );
     expect(Object.fromEntries(response.headers)).toMatchObject({
       "content-type": "text/markdown; charset=utf-8",
-      vary: "Accept",
+      vary: "Accept, User-Agent",
       "x-aeo-version": "1.0",
       "x-content-type-options": "nosniff",
       "x-markdown-tokens": "500",
@@ -93,13 +86,12 @@ describe("createAgentMiddleware", () => {
     });
   });
 
-  it("varies on User-Agent when the bot registry picked Markdown", async () => {
+  it("serves the twin to registered AI agents", async () => {
     const response = await middleware(request("/", { "user-agent": GPTBOT }));
 
     expect(response.headers.get("x-middleware-rewrite")).toBe(
       "https://www.shadcn-labs.com/index.md"
     );
-    expect(response.headers.get("vary")).toBe("Accept, User-Agent");
   });
 
   it("fetches live twins, which a rewrite would render as the HTML path", async () => {
@@ -126,7 +118,7 @@ describe("createAgentMiddleware", () => {
     expect(response.headers.has("x-middleware-rewrite")).toBe(false);
     expect(response.headers.has("content-encoding")).toBe(false);
     expect(response.headers.get("x-markdown-tokens")).toBe("4");
-    expect(response.headers.get("vary")).toBe("Accept");
+    expect(response.headers.get("vary")).toBe("Accept, User-Agent");
     expect(await response.text()).toBe("# Open issues\n");
   });
 
@@ -136,7 +128,7 @@ describe("createAgentMiddleware", () => {
     );
 
     expect(response.status).toBe(406);
-    expect(response.headers.get("vary")).toBe("Accept");
+    expect(response.headers.get("vary")).toBe("Accept, User-Agent");
     expect(await response.text()).toContain("text/html, text/markdown");
   });
 
@@ -151,12 +143,46 @@ describe("createAgentMiddleware", () => {
   });
 });
 
-describe("buildMiddlewareSource", () => {
+describe("createNotFoundHandler", () => {
+  const handler = createNotFoundHandler({
+    html: "<h1>Page not found</h1>",
+    markdown: "# 404: Page not found\n",
+  });
+
+  it("returns the Markdown 404 with AEO headers when Markdown is preferred", async () => {
+    const response = handler(request("/nope", { accept: "text/markdown" }));
+
+    expect(response.status).toBe(404);
+    expect(Object.fromEntries(response.headers)).toMatchObject({
+      "content-type": "text/markdown; charset=utf-8",
+      vary: "Accept, User-Agent",
+      "x-markdown-tokens": "6",
+      "x-robots-tag": "noindex",
+    });
+    expect(await response.text()).toBe("# 404: Page not found\n");
+  });
+
+  it.each(["text/html, text/markdown;q=0", "text/html, text/markdown;q=0.5"])(
+    "keeps the HTML 404 for Accept %j",
+    async (accept) => {
+      const response = handler(request("/nope", { accept }));
+
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).toBe(
+        "text/html; charset=utf-8"
+      );
+      expect(await response.text()).toBe("<h1>Page not found</h1>");
+    }
+  );
+});
+
+describe("buildEdgeFunctionSource", () => {
   it("emits a self-contained edge module that negotiates", async () => {
-    const source = buildMiddlewareSource(
+    const source = buildEdgeFunctionSource(
       await readFile("src/lib/aeo/negotiation.ts", "utf-8"),
-      manifest
+      `createAgentMiddleware(${JSON.stringify(manifest)})`
     );
+    // The module is generated at runtime, so only a dynamic import can load it.
     const module = await import(
       `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
     );

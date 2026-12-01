@@ -79,7 +79,11 @@ Could not load issues right now. See ${LINKS.GITHUB}.
     (group) => `## [${group.name}](${group.url}) (${group.count} open)
 
 ${group.issues
-  .map((issue) => `- [#${issue.number} ${issue.title}](${issue.html_url})`)
+  .map(
+    (issue) =>
+      // Brackets and backslashes in titles would end the link label early.
+      `- [#${issue.number} ${issue.title.replaceAll(/[\\[\]]/gu, String.raw`\$&`)}](${issue.html_url})`
+  )
   .join("\n")}`
   );
   return `${header}${updated}

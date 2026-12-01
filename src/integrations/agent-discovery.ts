@@ -10,6 +10,7 @@ import {
   estimateTokens,
   markdownHeaders,
   markdownTwinPath,
+  NEGOTIATED_VARY,
 } from "../lib/aeo/negotiation";
 import type { TwinManifest } from "../lib/aeo/negotiation";
 
@@ -18,7 +19,7 @@ import type { TwinManifest } from "../lib/aeo/negotiation";
 //
 // - every indexable page gets a Markdown twin at `<path>.md`
 // - Markdown responses carry X-Markdown-Tokens, X-Robots-Tag: noindex,
-//   Vary: Accept, nosniff, and X-AEO-Version
+//   Vary, nosniff, and X-AEO-Version
 // - HTML pages advertise their twin with `Link: rel="alternate"`
 // - `Accept` (RFC 9110 q-values, 406) and AI-agent User-Agents are negotiated
 //   by an edge middleware generated from `src/lib/aeo/negotiation.ts`
@@ -34,7 +35,7 @@ interface HeaderCondition {
   value: string;
 }
 
-interface VercelRoute {
+export interface VercelRoute {
   continue?: boolean;
   dest?: string;
   handle?: string;
@@ -53,6 +54,7 @@ export interface VercelOutputConfig {
 }
 
 export const NEGOTIATION_FUNCTION = "_agent-negotiation";
+export const NOT_FOUND_FUNCTION = "_agent-not-found";
 
 const CONTENT_TYPES: [suffix: string, contentType: string][] = [
   [".md", "text/markdown; charset=utf-8"],
@@ -82,34 +84,35 @@ const markdownRouteHeaders = (tokens?: number) => {
   return headers;
 };
 
-const ACCEPTS_MARKDOWN: HeaderCondition[] = [
-  { key: "accept", type: "header", value: ".*text/markdown.*" },
-];
-
-// Browsers always name text/html and never text/markdown, so they skip the
-// middleware; everything else (Markdown, wildcards, bots, odd types) is
-// negotiated there. The two conditions are disjoint, so no request runs the
-// middleware twice.
-const negotiationRoutes = (src: string): VercelRoute[] => [
+// Browsers send `text/html` without `text/markdown` or a zero quality, which
+// always negotiates to HTML, so those requests skip the edge functions.
+// Everything else is negotiated. The three conditions are disjoint, so no
+// request runs a function twice.
+const MARKDOWN: HeaderCondition = {
+  key: "accept",
+  type: "header",
+  value: ".*text/markdown.*",
+};
+const NEGOTIABLE: Pick<VercelRoute, "has" | "missing">[] = [
+  { has: [MARKDOWN] },
   {
-    continue: true,
-    has: ACCEPTS_MARKDOWN,
-    middlewarePath: NEGOTIATION_FUNCTION,
-    src,
-  },
-  {
-    continue: true,
-    middlewarePath: NEGOTIATION_FUNCTION,
     missing: [
       { key: "accept", type: "header", value: ".*text/(?:html|markdown).*" },
     ],
-    src,
+  },
+  {
+    has: [
+      { key: "accept", type: "header", value: ".*text/html.*" },
+      // `q=0`, `q=0.`, `q=0.000`: an exclusion that can flip the result.
+      { key: "accept", type: "header", value: ".*q=0(?:\\.0*)?(?![.0-9]).*" },
+    ],
+    missing: [MARKDOWN],
   },
 ];
 
 /**
  * Adds negotiation, twin discovery headers, Markdown response headers, the
- * Markdown 404, and exact content types. `markdownTokens` maps static `.md`
+ * negotiated 404, and exact content types. `markdownTokens` maps static `.md`
  * files (relative to the static output directory) to token estimates.
  */
 export const addAgentRoutes = (
@@ -135,7 +138,7 @@ export const addAgentRoutes = (
       continue: true,
       headers: {
         Link: page.path === "/" ? HOMEPAGE_LINK_HEADER : twinLink(page.path),
-        Vary: "Accept",
+        Vary: NEGOTIATED_VARY,
       },
       src: pagePattern(page.path),
     })),
@@ -154,31 +157,32 @@ export const addAgentRoutes = (
       headers: { "Access-Control-Allow-Origin": "*" },
       src: `^(?:${escapeRegExp(AGENT_PATHS.AI_CATALOG)}|${escapeRegExp(AGENT_PATHS.AGENT_SKILLS)}/.*)$`,
     },
-    ...negotiationRoutes(allPages)
+    ...NEGOTIABLE.map((condition) => ({
+      ...condition,
+      continue: true,
+      middlewarePath: NEGOTIATION_FUNCTION,
+      src: allPages,
+    }))
   );
 
-  // The adapter's last route sends unmatched paths to `/404.html`. Agents
-  // asking for Markdown get a Markdown body with the same 404 status.
-  const notFoundMarkdown: VercelRoute = {
-    dest: AGENT_PATHS.NOT_FOUND_MARKDOWN,
-    has: ACCEPTS_MARKDOWN,
-    headers: markdownRouteHeaders(
-      markdownTokens[AGENT_PATHS.NOT_FOUND_MARKDOWN.slice(1)]
-    ),
+  // The adapter's last route sends unmatched paths to `/404.html`. Requests
+  // that may prefer Markdown get a 404 whose body is negotiated instead.
+  const notFound = NEGOTIABLE.map((condition) => ({
+    ...condition,
+    dest: NOT_FOUND_FUNCTION,
     src: "^/.*$",
-    status: 404,
-  };
+  }));
   const catchAll = routes.findLastIndex(
     (route) => route.src === "^/.*$" && route.status === 404
   );
   if (catchAll === -1) {
-    routes.push(notFoundMarkdown);
+    routes.push(...notFound);
   } else {
     routes[catchAll] = {
       ...routes[catchAll],
-      headers: { ...routes[catchAll].headers, Vary: "Accept" },
+      headers: { ...routes[catchAll].headers, Vary: NEGOTIATED_VARY },
     };
-    routes.splice(catchAll, 0, notFoundMarkdown);
+    routes.splice(catchAll, 0, ...notFound);
   }
 
   const overrides = { ...config.overrides };
@@ -210,10 +214,13 @@ export const buildTwinManifest = (
     })
   );
 
-/** Edge middleware source: the negotiation module plus the twin manifest. */
-export const buildMiddlewareSource = (
+/**
+ * Edge function source: the import-free negotiation module plus a default
+ * export built from it, e.g. `createAgentMiddleware({...})`.
+ */
+export const buildEdgeFunctionSource = (
   negotiationSource: string,
-  manifest: TwinManifest
+  defaultExport: string
 ) =>
   `${
     ts.transpileModule(negotiationSource, {
@@ -222,7 +229,21 @@ export const buildMiddlewareSource = (
         target: ts.ScriptTarget.ES2022,
       },
     }).outputText
-  }\nexport default createAgentMiddleware(${JSON.stringify(manifest)});\n`;
+  }\nexport default ${defaultExport};\n`;
+
+const writeEdgeFunction = async (
+  outputDir: URL,
+  name: string,
+  source: string
+) => {
+  const functionDir = new URL(`functions/${name}.func/`, outputDir);
+  await mkdir(functionDir, { recursive: true });
+  await writeFile(new URL("index.mjs", functionDir), source);
+  await writeFile(
+    new URL(".vc-config.json", functionDir),
+    `${JSON.stringify({ entrypoint: "index.mjs", runtime: "edge" })}\n`
+  );
+};
 
 export const agentDiscovery = (): AstroIntegration => {
   let root: URL | undefined;
@@ -278,30 +299,38 @@ export const agentDiscovery = (): AstroIntegration => {
           return;
         }
 
-        const functionDir = new URL(
-          `functions/${NEGOTIATION_FUNCTION}.func/`,
-          outputDir
+        const negotiationSource = await readFile(
+          new URL("src/lib/aeo/negotiation.ts", root),
+          "utf-8"
         );
-        await mkdir(functionDir, { recursive: true });
-        await writeFile(
-          new URL("index.mjs", functionDir),
-          buildMiddlewareSource(
-            await readFile(
-              new URL("src/lib/aeo/negotiation.ts", root),
-              "utf-8"
-            ),
-            buildTwinManifest(markdownTokens)
+        const notFoundBodies = {
+          html: await readFile(new URL("404.html", dir), "utf-8"),
+          markdown: await readFile(
+            new URL(AGENT_PATHS.NOT_FOUND_MARKDOWN.slice(1), dir),
+            "utf-8"
+          ),
+        };
+        await writeEdgeFunction(
+          outputDir,
+          NEGOTIATION_FUNCTION,
+          buildEdgeFunctionSource(
+            negotiationSource,
+            `createAgentMiddleware(${JSON.stringify(buildTwinManifest(markdownTokens))})`
           )
         );
-        await writeFile(
-          new URL(".vc-config.json", functionDir),
-          `${JSON.stringify({ entrypoint: "index.mjs", runtime: "edge" })}\n`
+        await writeEdgeFunction(
+          outputDir,
+          NOT_FOUND_FUNCTION,
+          buildEdgeFunctionSource(
+            negotiationSource,
+            `createNotFoundHandler(${JSON.stringify(notFoundBodies)})`
+          )
         );
         await writeFile(
           new URL("config.json", outputDir),
           `${JSON.stringify(addAgentRoutes(config, staticFiles, markdownTokens), null, 2)}\n`
         );
-        logger.info("Added agent negotiation middleware and routes.");
+        logger.info("Added agent negotiation functions and routes.");
       },
       "astro:config:done": ({ config }) => {
         ({ root } = config);

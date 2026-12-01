@@ -81,40 +81,39 @@ export const isAiAgent = (userAgent: string | null) => {
   );
 };
 
-export interface Negotiation {
-  /** `null` means 406 Not Acceptable. */
-  format: Format | null;
-  /** True when the User-Agent, not the Accept header, picked Markdown. */
-  byUserAgent: boolean;
-}
-
 /**
- * Picks HTML or Markdown. Absent Accept means HTML; equal quality prefers
- * HTML. Registered AI agents get Markdown unless they named a type
- * explicitly, so an explicit `Accept: text/html` always wins.
+ * Picks HTML or Markdown; `null` means 406 Not Acceptable. Absent Accept means
+ * HTML; equal quality prefers HTML. Registered AI agents get Markdown unless
+ * they named a type explicitly, so an explicit `Accept: text/html` always wins.
  */
 export const negotiate = (
   accept: string | null,
   userAgent: string | null
-): Negotiation => {
+): Format | null => {
   const ranges = accept?.trim() ? parseAccept(accept) : [];
   const explicit = ranges.some(
     (r) =>
       r.type === "text" && (r.subtype === "html" || r.subtype === "markdown")
   );
   if (!explicit && isAiAgent(userAgent)) {
-    return { byUserAgent: true, format: "markdown" };
+    return "markdown";
   }
   if (ranges.length === 0) {
-    return { byUserAgent: false, format: "html" };
+    return "html";
   }
   const html = qualityOf(ranges, "html") ?? 0;
   const markdown = qualityOf(ranges, "markdown") ?? 0;
   if (html === 0 && markdown === 0) {
-    return { byUserAgent: false, format: null };
+    return null;
   }
-  return { byUserAgent: false, format: markdown > html ? "markdown" : "html" };
+  return markdown > html ? "markdown" : "html";
 };
+
+/**
+ * `Vary` for every negotiated response, HTML included: both headers can
+ * change which representation a URL returns (RFC 9110 §12.5.5).
+ */
+export const NEGOTIATED_VARY = "Accept, User-Agent";
 
 /** Token estimate for `X-Markdown-Tokens` (about four characters a token). */
 export const estimateTokens = (text: string) =>
@@ -162,18 +161,17 @@ export const createAgentMiddleware =
       return new Response(null, { headers: { "x-middleware-next": "1" } });
     }
 
-    const { byUserAgent, format } = negotiate(
+    const format = negotiate(
       request.headers.get("accept"),
       request.headers.get("user-agent")
     );
-    const vary = byUserAgent ? "Accept, User-Agent" : "Accept";
     if (format === null) {
       return new Response(
         "Not Acceptable\n\nSupported types: text/html, text/markdown\n",
         {
           headers: {
             "Content-Type": "text/plain; charset=utf-8",
-            Vary: vary,
+            Vary: NEGOTIATED_VARY,
           },
           status: 406,
         }
@@ -189,14 +187,43 @@ export const createAgentMiddleware =
       // fetch() already decoded the body.
       headers.delete("content-encoding");
       headers.delete("content-length");
-      headers.set("Vary", vary);
+      headers.set("Vary", NEGOTIATED_VARY);
       return new Response(upstream.body, { headers, status: upstream.status });
     }
     return new Response(null, {
       headers: {
         ...markdownHeaders(twin.tokens),
-        Vary: vary,
+        Vary: NEGOTIATED_VARY,
         "x-middleware-rewrite": target.href,
       },
+    });
+  };
+
+/**
+ * Vercel edge function for unmatched paths: a 404 whose body is negotiated
+ * like the pages, Markdown for agents and the HTML 404 page otherwise.
+ */
+export const createNotFoundHandler =
+  (bodies: { html: string; markdown: string }) =>
+  (request: Request): Response => {
+    const format = negotiate(
+      request.headers.get("accept"),
+      request.headers.get("user-agent")
+    );
+    if (format === "markdown") {
+      return new Response(bodies.markdown, {
+        headers: {
+          ...markdownHeaders(estimateTokens(bodies.markdown)),
+          Vary: NEGOTIATED_VARY,
+        },
+        status: 404,
+      });
+    }
+    return new Response(bodies.html, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        Vary: NEGOTIATED_VARY,
+      },
+      status: 404,
     });
   };
