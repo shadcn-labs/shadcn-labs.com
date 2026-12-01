@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { AGENT_PAGES } from "@/constants/agent-discovery";
+import { isNoindexRoute } from "@/constants/noindex";
+import { ROUTES } from "@/constants/routes";
+
 import {
   addAgentRoutes,
+  buildTwinManifest,
   HOMEPAGE_LINK_HEADER,
+  NEGOTIATION_FUNCTION,
 } from "../src/integrations/agent-discovery";
 import type { VercelOutputConfig } from "../src/integrations/agent-discovery";
 
@@ -21,103 +27,142 @@ const adapterConfig = (): VercelOutputConfig => ({
   version: 3,
 });
 
-const markdownRequest = {
-  key: "accept",
-  type: "header",
-  value: ".*text/markdown.*",
-};
+const tokens = { "about.md": 512, "index.md": 700, "not-found.md": 90 };
+const build = () => addAgentRoutes(adapterConfig(), [], tokens).routes ?? [];
+const filesystemIndex = (routes: ReturnType<typeof build>) =>
+  routes.findIndex((r) => r.handle === "filesystem");
+
+describe("AGENT_PAGES", () => {
+  it("covers every indexable route", () => {
+    const indexable = Object.values(ROUTES).filter((p) => !isNoindexRoute(p));
+
+    expect(AGENT_PAGES.map((page) => page.path).toSorted()).toEqual(
+      indexable.toSorted()
+    );
+  });
+});
 
 describe("addAgentRoutes", () => {
-  it("negotiates the homepage before the filesystem serves index.html", () => {
-    const { routes = [] } = addAgentRoutes(adapterConfig(), []);
-    const filesystem = routes.findIndex((r) => r.handle === "filesystem");
-    const markdown = routes.findIndex(
-      (r) => r.src === "^/$" && r.dest === "/index.md"
-    );
+  it("advertises each page's twin with Link and Vary before the filesystem", () => {
+    const routes = build();
+    const about = routes.findIndex((r) => r.src === "^/about/?$");
 
-    expect(markdown).toBeGreaterThan(-1);
-    expect(markdown).toBeLessThan(filesystem);
-    expect(routes[markdown].has).toEqual([markdownRequest]);
-    expect(new RegExp(markdownRequest.value, "u").test("text/markdown")).toBe(
-      true
-    );
-    expect(
-      new RegExp(markdownRequest.value, "u").test(
-        "text/html,application/xhtml+xml,*/*;q=0.8"
-      )
-    ).toBe(false);
-  });
-
-  it("sends Link and Vary headers on both homepage representations", () => {
-    const { routes = [] } = addAgentRoutes(adapterConfig(), []);
-    const headerRoute = routes.findIndex((r) => r.src === "^/$" && r.continue);
-    const markdown = routes.findIndex((r) => r.dest === "/index.md");
-
-    expect(headerRoute).toBeLessThan(markdown);
-    expect(routes[headerRoute].headers).toEqual({
-      Link: HOMEPAGE_LINK_HEADER,
+    expect(about).toBeLessThan(filesystemIndex(routes));
+    expect(routes[about].headers).toEqual({
+      Link: '</about.md>; rel="alternate"; type="text/markdown"',
       Vary: "Accept",
     });
+    expect(routes.find((r) => r.src === "^/$")?.headers?.Link).toBe(
+      HOMEPAGE_LINK_HEADER
+    );
     expect(HOMEPAGE_LINK_HEADER).toContain(
-      '</llms.txt>; rel="describedby"; type="text/plain"'
+      '</index.md>; rel="alternate"; type="text/markdown"'
     );
   });
 
-  it("returns a Markdown 404 only after real routes and files miss", () => {
-    const { routes = [] } = addAgentRoutes(adapterConfig(), []);
-    const notFoundMarkdown = routes.findIndex(
-      (r) => r.dest === "/not-found.md"
-    );
-    const htmlNotFound = routes.findIndex((r) => r.dest === "/404.html");
+  it("adds AEO headers and token counts to static Markdown files", () => {
+    expect(build().find((r) => r.src === "^/about\\.md$")?.headers).toEqual({
+      Vary: "Accept",
+      "X-AEO-Version": "1.0",
+      "X-Content-Type-Options": "nosniff",
+      "X-Markdown-Tokens": "512",
+      "X-Robots-Tag": "noindex",
+    });
+  });
 
-    expect(notFoundMarkdown).toBeGreaterThan(
+  it("negotiates pages in middleware, skipping ordinary browser requests", () => {
+    const routes = build();
+    const negotiation = routes.filter(
+      (r) => r.middlewarePath === NEGOTIATION_FUNCTION
+    );
+    const pages = new RegExp(negotiation[0].src ?? "$^", "u");
+    const accepts = (route: (typeof negotiation)[number], accept: string) =>
+      (route.has ?? []).every((c) => new RegExp(c.value, "u").test(accept)) &&
+      (route.missing ?? []).every(
+        (c) => !new RegExp(c.value, "u").test(accept)
+      );
+    const browser =
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+    expect(negotiation).toHaveLength(2);
+    expect(routes.indexOf(negotiation[1])).toBeLessThan(
+      filesystemIndex(routes)
+    );
+    for (const path of ["/", "/about", "/about/", "/sponsors", "/issues"]) {
+      expect(pages.test(path)).toBe(true);
+    }
+    for (const path of [
+      "/about.md",
+      "/_astro/a.js",
+      "/sponsors/welcome",
+      "/x",
+    ]) {
+      expect(pages.test(path)).toBe(false);
+    }
+    expect(negotiation.filter((r) => accepts(r, browser))).toHaveLength(0);
+    for (const accept of ["text/markdown", "*/*", "", "image/png"]) {
+      expect(negotiation.filter((r) => accepts(r, accept))).toHaveLength(1);
+    }
+  });
+
+  it("returns a Markdown 404 with AEO headers only after real routes miss", () => {
+    const routes = build();
+    const markdown404 = routes.findIndex((r) => r.dest === "/not-found.md");
+    const html404 = routes.findIndex((r) => r.dest === "/404.html");
+
+    expect(markdown404).toBe(html404 - 1);
+    expect(markdown404).toBeGreaterThan(
       routes.findIndex((r) => r.dest === "_render")
     );
-    expect(notFoundMarkdown).toBe(htmlNotFound - 1);
-    expect(routes[notFoundMarkdown]).toMatchObject({
-      has: [markdownRequest],
+    expect(routes[markdown404]).toMatchObject({
+      headers: { "X-Markdown-Tokens": "90", "X-Robots-Tag": "noindex" },
       src: "^/.*$",
       status: 404,
     });
-    expect(routes[htmlNotFound]).toMatchObject({
-      headers: { Vary: "Accept" },
-      status: 404,
-    });
+    expect(routes[html404].headers).toEqual({ Vary: "Accept" });
   });
 
   it("allows cross-origin reads of the discovery documents", () => {
-    const { routes = [] } = addAgentRoutes(adapterConfig(), []);
-    const cors = routes.find(
+    const cors = build().find(
       (r) => r.headers?.["Access-Control-Allow-Origin"] === "*"
     );
     const pattern = new RegExp(cors?.src ?? "$^", "u");
 
     expect(pattern.test("/.well-known/ai-catalog.json")).toBe(true);
-    expect(pattern.test("/.well-known/agent-skills/index.json")).toBe(true);
     expect(pattern.test("/.well-known/agent-skills/x.tar.gz")).toBe(true);
     expect(pattern.test("/about")).toBe(false);
   });
 
   it("sets exact content types for agent files", () => {
-    const { overrides } = addAgentRoutes(adapterConfig(), [
-      "index.md",
-      "not-found.md",
-      "llms.txt",
-      ".well-known/agent-skills/tailwind-to-stylex.tar.gz",
-      "index.html",
-    ]);
+    const { overrides } = addAgentRoutes(
+      adapterConfig(),
+      [
+        "about.md",
+        "llms.txt",
+        ".well-known/agent-skills/a.tar.gz",
+        "index.html",
+      ],
+      {}
+    );
 
     expect(overrides).toEqual({
-      ".well-known/agent-skills/tailwind-to-stylex.tar.gz": {
-        contentType: "application/gzip",
-      },
-      "index.md": { contentType: "text/markdown; charset=utf-8" },
+      ".well-known/agent-skills/a.tar.gz": { contentType: "application/gzip" },
+      "about.md": { contentType: "text/markdown; charset=utf-8" },
       "llms.txt": { contentType: "text/plain; charset=utf-8" },
-      "not-found.md": { contentType: "text/markdown; charset=utf-8" },
     });
   });
 
   it("rejects configs without a filesystem phase", () => {
-    expect(() => addAgentRoutes({ routes: [] }, [])).toThrow(/filesystem/u);
+    expect(() => addAgentRoutes({ routes: [] }, [], {})).toThrow(/filesystem/u);
+  });
+});
+
+describe("buildTwinManifest", () => {
+  it("maps every page to its twin; static twins carry tokens, live ones are fetched", () => {
+    const manifest = buildTwinManifest(tokens);
+
+    expect(Object.keys(manifest)).toHaveLength(AGENT_PAGES.length);
+    expect(manifest["/"]).toEqual({ path: "/index.md", tokens: 700 });
+    expect(manifest["/issues"]).toEqual({ live: true, path: "/issues.md" });
   });
 });

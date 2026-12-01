@@ -1,0 +1,12 @@
+import type { APIRoute } from "astro";
+
+import { FALLBACK_SITE_ORIGIN } from "@/constants/site";
+import { MARKDOWN_CONTENT_TYPE } from "@/lib/aeo/negotiation";
+import { buildSitemapMarkdown } from "@/lib/agent-markdown";
+
+export const prerender = true;
+
+export const GET: APIRoute = ({ site }) =>
+  new Response(buildSitemapMarkdown(site ?? new URL(FALLBACK_SITE_ORIGIN)), {
+    headers: { "content-type": MARKDOWN_CONTENT_TYPE },
+  });
