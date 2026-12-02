@@ -35,6 +35,9 @@
 | [snapcn](https://snapcn.dev) | Video components for React, built on Remotion | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/snapcn.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/snapcn) |
 | [sensory-ui](https://www.sensory-ui.com) | Sound-enabled components for React, built on the Web Audio API | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/sensory-ui.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/sensory-ui) |
 | [pinui](https://www.pinui.xyz) | Animated React components rebuilt from Pinterest designs, built on Motion | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/pin-ui.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/pin-ui) |
+| [transition-kit](https://transition-kit.space) | UI transition components for React, built on the View Transitions API | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/transition-kit.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/transition-kit) |
+| [evil-buttons](https://www.evilbuttons.com) | Animated button components for React, built on Motion, with an evil touch | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/evil-buttons.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/evil-buttons) |
+| [shadcn-remix](https://www.shadcn-remix.com) | shadcn/ui port for Remix 3 | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/shadcn-remix.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/shadcn-remix) |
 
 ## Sponsors
 

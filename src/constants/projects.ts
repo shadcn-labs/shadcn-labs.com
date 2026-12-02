@@ -118,8 +118,28 @@ export const PROJECTS = [
     category: "registries" as ProjectCategory,
     description:
       "animated React components rebuilt from Pinterest designs, built on Motion",
-    isNew: true,
     name: "Pin UI",
     url: "https://www.pinui.xyz/",
+  },
+  {
+    category: "registries" as ProjectCategory,
+    description:
+      "UI transition components for React, built on the View Transitions API",
+    name: "transition-kit",
+    url: "https://transition-kit.space/",
+  },
+  {
+    category: "registries" as ProjectCategory,
+    description:
+      "animated button components for React, built on Motion, with an evil touch",
+    name: "Evil Buttons",
+    url: "https://www.evilbuttons.com/",
+  },
+  {
+    category: "ports" as ProjectCategory,
+    description: "shadcn/ui port for Remix 3",
+    isNew: true,
+    name: "shadcn-remix",
+    url: "https://www.shadcn-remix.com/",
   },
 ];
