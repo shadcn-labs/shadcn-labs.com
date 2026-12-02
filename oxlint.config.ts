@@ -12,4 +12,11 @@ export default defineConfig({
     "src/components/elastic-slider.tsx",
     "src/hooks/use-controllable-state.tsx",
   ],
+  overrides: [
+    {
+      // The Agent Skills Discovery RFC fixes this URL as `<name>/SKILL.md`.
+      files: ["src/pages/.well-known/agent-skills/*/SKILL.md.ts"],
+      rules: { "unicorn/filename-case": "off" },
+    },
+  ],
 });

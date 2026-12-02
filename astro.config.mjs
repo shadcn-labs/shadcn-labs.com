@@ -6,6 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import typegpu from "unplugin-typegpu/vite";
 
+import { agentDiscovery } from "./src/integrations/agent-discovery.ts";
+
 // https://astro.build/config
 export default defineConfig({
   adapter: vercel({
@@ -33,7 +35,8 @@ export default defineConfig({
       entrypoint: "astro/assets/services/sharp",
     },
   },
-  integrations: [react()],
+  // Runs after the Vercel adapter has written `.vercel/output/config.json`.
+  integrations: [react(), agentDiscovery()],
   output: "static",
   prefetch: {
     defaultStrategy: "hover",
