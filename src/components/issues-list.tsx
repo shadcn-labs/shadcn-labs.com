@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { ItemGroup } from "@/components/ui/item";
 import { Kbd } from "@/components/ui/kbd";
 import {
   Select,
@@ -292,11 +293,11 @@ export const IssuesList = ({
                   </a>{" "}
                   <span className="font-mono">[{group.issues.length}]</span>
                 </h3>
-                <ul className="space-y-2">
+                <ItemGroup className="-mx-2 w-auto gap-0">
                   {visibleIssues.map((issue) => (
                     <IssueListItem key={issue.number} issue={issue} />
                   ))}
-                </ul>
+                </ItemGroup>
                 {hiddenIssues.length > 0 && (
                   <IssueCollapsible count={hiddenIssues.length}>
                     {hiddenIssues.map((issue) => (

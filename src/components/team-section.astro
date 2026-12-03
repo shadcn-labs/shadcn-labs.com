@@ -1,7 +1,14 @@
 ---
-import { TEAM } from "@/constants/team";
+import {
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+  itemVariants,
+} from "@/components/ui/item";
 import { ROUTES } from "@/constants/routes";
 import { UTM_PARAMS } from "@/constants/site";
+import { TEAM } from "@/constants/team";
 import { addQueryParams } from "@/lib/url";
 ---
 
@@ -9,18 +16,28 @@ import { addQueryParams } from "@/lib/url";
   <h2>
     <a href="#team" class="view-container-title">Team</a>
   </h2>
-  <ul class="space-y-3">
+  {
+    /* Astro can't pass Item a `render` element, so the anchor takes the
+    Item classes and data attributes directly (same as buttonVariants). */
+  }
+  <ItemGroup className="-mx-2 w-auto gap-1">
     {
       TEAM.map((member) => (
-        <li>
-          <a class="link" target="_blank" href={addQueryParams(member.url, UTM_PARAMS)}>
-            {member.name}
-          </a>
-          <p class="text-muted-foreground text-sm">{member.description}</p>
-        </li>
+        <a
+          target="_blank"
+          href={addQueryParams(member.url, UTM_PARAMS)}
+          data-slot="item"
+          data-size="compact"
+          class={itemVariants({ size: "compact" })}
+        >
+          <ItemContent>
+            <ItemTitle>{member.name}</ItemTitle>
+            <ItemDescription>{member.description}</ItemDescription>
+          </ItemContent>
+        </a>
       ))
     }
-  </ul>
+  </ItemGroup>
   <p class="text-muted-foreground">
     Plus <a class="link-underline" href={ROUTES.CONTRIBUTORS}>the rest of the contributors</a>{" "}
     across the org.

@@ -3,6 +3,13 @@
 import { useState } from "react";
 
 import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import {
   Select,
   SelectContent,
   SelectGroup,
@@ -92,37 +99,40 @@ export const ProjectList = () => {
           </SelectContent>
         </Select>
       </div>
-      <ul className="space-y-3">
+      <ItemGroup className="-mx-2 w-auto gap-1">
         {filteredProjects.map((project) => (
-          <li key={project.name}>
-            <span className="inline-flex items-center gap-2">
-              {project.route ? (
-                <a className="link" href={project.route}>
-                  {project.name}
-                </a>
+          <Item
+            key={project.name}
+            size="compact"
+            render={
+              project.route ? (
+                <a href={project.route} />
               ) : (
                 <a
-                  className="link"
                   target="_blank"
                   href={addQueryParams(project.url, UTM_PARAMS)}
-                >
-                  {project.name}
-                </a>
-              )}
-              {project.isNew ? (
-                <img
-                  src="/new.gif"
-                  alt="new"
-                  className="h-6 w-auto align-middle"
                 />
-              ) : null}
-            </span>
-            <p className="text-muted-foreground text-sm">
-              {project.description}
-            </p>
-          </li>
+              )
+            }
+          >
+            <ItemContent>
+              <ItemTitle>
+                {project.name}
+                {/* Compact titles are display: block (unclamped), so the gif
+                flows inline; preflight makes images block by default. */}
+                {project.isNew ? (
+                  <img
+                    src="/new.gif"
+                    alt="new"
+                    className="ml-2 inline h-6 w-auto align-middle"
+                  />
+                ) : null}
+              </ItemTitle>
+              <ItemDescription>{project.description}</ItemDescription>
+            </ItemContent>
+          </Item>
         ))}
-      </ul>
+      </ItemGroup>
     </div>
   );
 };

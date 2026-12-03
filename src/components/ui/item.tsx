@@ -40,6 +40,10 @@ const itemVariants = cva(
     },
     variants: {
       size: {
+        /* Text-list rows (projects, issues, skills): body-size title, tight
+        padding, so the hover surface widens the hit area without spacing
+        the list out. */
+        compact: "gap-2 px-2 py-1",
         default: "gap-2.5 px-3 py-2.5",
         sm: "gap-2.5 px-3 py-2.5",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
@@ -110,7 +114,7 @@ const ItemContent = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
     data-slot="item-content"
     className={cn(
-      "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
+      "flex flex-1 flex-col gap-1 group-data-[size=compact]/item:gap-0 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
       className
     )}
     {...props}
@@ -121,7 +125,7 @@ const ItemTitle = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
     data-slot="item-title"
     className={cn(
-      "line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4",
+      "line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4 group-data-[size=compact]/item:line-clamp-none group-data-[size=compact]/item:text-base group-data-[size=compact]/item:font-normal",
       className
     )}
     {...props}
@@ -173,6 +177,7 @@ const ItemFooter = ({ className, ...props }: React.ComponentProps<"div">) => (
 );
 
 export {
+  itemVariants,
   Item,
   ItemMedia,
   ItemContent,

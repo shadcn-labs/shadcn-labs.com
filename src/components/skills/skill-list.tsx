@@ -15,9 +15,13 @@ interface SkillListProps {
 export const SkillList = ({ skills }: SkillListProps) => (
   // Items pad themselves: the negative margin keeps titles on the heading's
   // text edge, w-auto lets the hover surface extend equally on both sides.
-  <ItemGroup className="-mx-3 w-auto gap-1">
+  <ItemGroup className="-mx-2 w-auto gap-1">
     {skills.map((skill) => (
-      <Item key={skill.id} render={<a href={skillHref(skill.id)} />}>
+      <Item
+        key={skill.id}
+        size="compact"
+        render={<a href={skillHref(skill.id)} />}
+      >
         <ItemContent>
           <ItemTitle>{skill.data.name}</ItemTitle>
           <ItemDescription>{skill.data.description}</ItemDescription>

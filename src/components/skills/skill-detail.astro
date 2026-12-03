@@ -1,11 +1,12 @@
 ---
+import { ArrowLeft, ArrowRight } from "@lucide/astro";
 import { render } from "astro:content";
 
 import { CopyButton } from "@/components/copy-button";
 import { GitHubIcon } from "@/components/icons";
 import { CommandBox } from "@/components/skills/command-box";
 import { SkillBreadcrumb } from "@/components/skills/skill-breadcrumb";
-import { SkillPager } from "@/components/skills/skill-pager";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   installCommand,
@@ -28,6 +29,11 @@ const { data } = skill;
 const body = skill.body ?? "";
 const frontmatter = FRONTMATTER.exec(body)?.[0];
 const { Content } = await render(skill);
+
+const pager = [
+  { entry: previous, icon: ArrowLeft, label: "Previous skill" },
+  { entry: next, icon: ArrowRight, label: "Next skill" },
+];
 ---
 
 <section id="skill" class="view-container">
@@ -50,7 +56,30 @@ const { Content } = await render(skill);
         {repoLabel(data.repo)}
       </a>
     </div>
-    <SkillPager previous={previous} next={next} />
+    {
+      /* Top-aligned with a nudge so the arrows sit on the title's x-height
+      center, and stay on its first line when a long name wraps. */
+    }
+    <div class="text-muted-foreground mt-0.5 flex shrink-0 items-start">
+      {
+        pager.map(({ entry, icon: Icon, label }) =>
+          entry ? (
+            <a
+              href={skillHref(entry.id)}
+              class={buttonVariants({ size: "icon-sm", variant: "ghost" })}
+              aria-label={`${label}: ${entry.data.name}`}
+              title={entry.data.name}
+            >
+              <Icon aria-hidden="true" />
+            </a>
+          ) : (
+            <Button variant="ghost" size="icon-sm" disabled aria-label={label}>
+              <Icon aria-hidden="true" />
+            </Button>
+          )
+        )
+      }
+    </div>
   </div>
 
   <p class="text-muted-foreground">{data.description}</p>
@@ -69,18 +98,22 @@ const { Content } = await render(skill);
   {
     /* Zero-height sticky rail: the copy button floats over the card's
     top-right corner and follows the viewport until the card scrolls out.
-    overflow-visible because Card clips by default, which pins sticky. */
+    The offset lives on the inner div, which overflows the rail; padding on
+    the rail itself would give it height. overflow-visible because Card
+    clips by default, which pins sticky. */
   }
   <Card className="mt-6 gap-0 overflow-visible py-0">
-    <div class="sticky top-0 z-10 flex h-0 justify-end pt-3 pr-3">
-      <CopyButton
-        client:visible
-        value={body}
-        label="Copy SKILL.md"
-        variant="outline"
-      >
-        Copy
-      </CopyButton>
+    <div class="sticky top-0 z-10 flex h-0 justify-end">
+      <div class="pt-3 pr-3">
+        <CopyButton
+          client:visible
+          value={body}
+          label="Copy SKILL.md"
+          variant="outline"
+        >
+          Copy
+        </CopyButton>
+      </div>
     </div>
     <CardContent className="space-y-6 py-4 font-mono [font-variant-ligatures:none]">
       {
