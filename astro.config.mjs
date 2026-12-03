@@ -34,6 +34,14 @@ export default defineConfig({
     },
   },
   integrations: [react()],
+  // Skill pages render remote SKILL.md files; code follows the site theme
+  // through the --shiki-light/--shiki-dark variables (skill-detail.astro).
+  markdown: {
+    shikiConfig: {
+      defaultColor: false,
+      themes: { dark: "github-dark", light: "github-light" },
+    },
+  },
   output: "static",
   prefetch: {
     defaultStrategy: "hover",

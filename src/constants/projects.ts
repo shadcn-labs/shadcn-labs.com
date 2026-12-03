@@ -1,3 +1,5 @@
+import { ROUTES } from "./routes";
+
 export type ProjectCategory =
   | "registries"
   | "templates"
@@ -17,6 +19,8 @@ export const PROJECTS = [
     category: "skills" as ProjectCategory,
     description: "agent skills for shadcn registries & more",
     name: "skills",
+    // Listed on /skills; `url` stays absolute for analytics host matching.
+    route: ROUTES.SKILLS,
     url: "https://www.skills.sh/shadcn-labs/skills",
   },
   {

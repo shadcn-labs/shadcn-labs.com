@@ -1,0 +1,54 @@
+---
+import { getCollection } from "astro:content";
+
+import AsciiDivider from "@/components/ascii-divider.astro";
+import { GitHubIcon } from "@/components/icons";
+import { SkillList } from "@/components/skills/skill-list";
+import BaseLayout from "@/layouts/base-layout.astro";
+import { groupSkills, repoLabel, repoUrl, skillHref } from "@/lib/skills";
+
+const skills = await getCollection("skills");
+const groups = groupSkills(skills);
+---
+
+<BaseLayout
+  title="Skills"
+  description="Agent skills from Shadcn Labs: launch shadcn/ui registries, build SVG icon sets, make Remotion videos, draw ASCII diagrams, and more."
+>
+  <AsciiDivider />
+
+  <section id="skills" class="view-container">
+    <h2>
+      <a href="#skills" class="view-container-title">Skills</a>
+    </h2>
+    <p class="text-muted-foreground">
+      <span class="text-foreground font-mono">{skills.length}</span> agent skills
+      from across the labs, for Claude Code, Codex, Cursor, and any agent that
+      reads <code class="font-mono">SKILL.md</code>.
+    </p>
+
+    {
+      groups.map((group) => (
+        <div id={group.project} class="scroll-mt-6 pt-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3>
+              <a href={skillHref(group.project)} class="link">
+                {group.project}
+              </a>{" "}
+              <span class="font-mono">[{group.skills.length}]</span>
+            </h3>
+            <a
+              href={repoUrl(group.repo)}
+              target="_blank"
+              class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
+            >
+              <GitHubIcon className="size-3" />
+              {repoLabel(group.repo)}
+            </a>
+          </div>
+          <SkillList skills={group.skills} />
+        </div>
+      ))
+    }
+  </section>
+</BaseLayout>

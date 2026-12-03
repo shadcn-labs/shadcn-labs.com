@@ -1,13 +1,20 @@
 import type { APIRoute } from "astro";
+import { getCollection } from "astro:content";
 
 import { isNoindexRoute } from "@/constants/noindex";
 import { ROUTES } from "@/constants/routes";
+import { groupSkills, skillHref } from "@/lib/skills";
 
 export const prerender = true;
 
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async ({ site }) => {
   const origin = site ?? new URL("https://www.shadcn-labs.com");
-  const paths = [...new Set(Object.values(ROUTES))].filter(
+  const skills = await getCollection("skills");
+  const skillPaths = [
+    ...groupSkills(skills).map(({ project }) => skillHref(project)),
+    ...skills.map(({ id }) => skillHref(id)),
+  ];
+  const paths = [...new Set([...Object.values(ROUTES), ...skillPaths])].filter(
     (path) => !isNoindexRoute(path)
   );
 

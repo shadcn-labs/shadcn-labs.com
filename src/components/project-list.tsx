@@ -96,13 +96,19 @@ export const ProjectList = () => {
         {filteredProjects.map((project) => (
           <li key={project.name}>
             <span className="inline-flex items-center gap-2">
-              <a
-                className="link"
-                target="_blank"
-                href={addQueryParams(project.url, UTM_PARAMS)}
-              >
-                {project.name}
-              </a>
+              {project.route ? (
+                <a className="link" href={project.route}>
+                  {project.name}
+                </a>
+              ) : (
+                <a
+                  className="link"
+                  target="_blank"
+                  href={addQueryParams(project.url, UTM_PARAMS)}
+                >
+                  {project.name}
+                </a>
+              )}
               {project.isNew ? (
                 <img
                   src="/new.gif"
