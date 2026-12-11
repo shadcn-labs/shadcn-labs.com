@@ -3,6 +3,7 @@ import Head from "@/components/head.astro";
 import Header from "@/components/header.astro";
 import ScrollToTop from "@/components/scroll-to-top.astro";
 import Footer from "@/components/footer.astro";
+import { SubscribePrompt } from "@/components/subscribe-prompt";
 import { Toaster } from "@/components/ui/sonner";
 import { isNoindexRoute } from "@/constants/noindex";
 import "@/styles/global.css";
@@ -64,6 +65,7 @@ const shouldNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
     <Footer />
 
     <Toaster client:load />
+    <SubscribePrompt client:idle />
     <ScrollToTop />
   </body>
 </html>
