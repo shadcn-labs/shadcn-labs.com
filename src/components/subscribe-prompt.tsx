@@ -5,7 +5,7 @@ import {
   Loader2Icon,
   XIcon,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { Variants } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -85,54 +85,39 @@ const cornerButton =
 const easeOut = [0.23, 1, 0.32, 1] as const;
 
 /*
- * The confirmation replaces the form (and its focused Subscribe button), so it
- * takes focus itself whenever it appears: screen readers announce it and the
- * next Tab reaches "Read the latest issue". A stable function, so React calls
- * it on mount only, not on every render.
+ * The confirmation replaces the form and its focused Subscribe button, so it
+ * takes focus itself, unless the visitor has moved on to something else on
+ * the page while the request was pending.
  */
 const focusOnMount = (node: HTMLElement | null) => {
-  node?.focus({ preventScroll: true });
+  const active = document.activeElement;
+  if (
+    node &&
+    (active === document.body || node.closest("dialog")?.contains(active))
+  ) {
+    node.focus({ preventScroll: true });
+  }
 };
 
-/*
- * How the views swap: clicks slide in the direction of travel, reduced motion
- * only fades, and keyboard (Escape, Enter/Space) swaps instantly. Movement is
- * a transform, so it runs on the compositor, and a 2px blur blends the
- * overlapping views into one motion. Exits are faster than entries.
- */
-type ViewMode = "slide" | "fade" | "instant";
-interface ViewCustom {
-  direction: number;
-  mode: ViewMode;
-}
-
-const viewVariants: Variants = {
-  center: ({ mode }: ViewCustom) => ({
+/** The views slide in the direction of travel (`custom`: 1 forward, -1 back). */
+const slide: Variants = {
+  center: {
     filter: "blur(0px)",
     opacity: 1,
     transform: "translateX(0px)",
-    transition:
-      mode === "slide"
-        ? { duration: 0.28, ease: easeOut }
-        : { duration: mode === "fade" ? 0.15 : 0 },
+    transition: { duration: 0.28, ease: easeOut },
+  },
+  enter: (direction: number) => ({
+    filter: "blur(2px)",
+    opacity: 0,
+    transform: `translateX(${direction * 40}px)`,
   }),
-  enter: ({ direction, mode }: ViewCustom) =>
-    mode === "slide"
-      ? {
-          filter: "blur(2px)",
-          opacity: 0,
-          transform: `translateX(${direction * 40}px)`,
-        }
-      : { filter: "blur(0px)", opacity: 0, transform: "translateX(0px)" },
-  exit: ({ direction, mode }: ViewCustom) =>
-    mode === "slide"
-      ? {
-          filter: "blur(2px)",
-          opacity: 0,
-          transform: `translateX(${direction * -40}px)`,
-          transition: { duration: 0.15, ease: easeOut },
-        }
-      : { opacity: 0, transition: { duration: mode === "fade" ? 0.1 : 0 } },
+  exit: (direction: number) => ({
+    filter: "blur(2px)",
+    opacity: 0,
+    transform: `translateX(${direction * -40}px)`,
+    transition: { duration: 0.15, ease: easeOut },
+  }),
 };
 
 /**
@@ -143,17 +128,10 @@ const viewVariants: Variants = {
  * on the main view dismisses it, which hides it for a week.
  */
 export const SubscribePrompt = () => {
-  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("main");
   const [direction, setDirection] = useState(1);
-  const [viewMode, setViewMode] = useState<ViewMode>("slide");
-  /* going back returns focus to the card that opened the signup */
-  const [weeklyCard, setWeeklyCard] = useState<HTMLButtonElement | null>(null);
-  const returnFocus = useRef(false);
-  /* the signup view is held at the main view's height, so the card never resizes */
-  const [mainView, setMainView] = useState<HTMLDivElement | null>(null);
-  const [mainHeight, setMainHeight] = useState<number>();
+  const weeklyCard = useRef<HTMLButtonElement>(null);
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -190,51 +168,25 @@ export const SubscribePrompt = () => {
     };
   }, []);
 
-  /* `fromKeyboard`: Escape, or a click whose `detail` is 0 (Enter/Space) */
-  const viewModeFor = (fromKeyboard: boolean): ViewMode => {
-    if (fromKeyboard) {
-      return "instant";
-    }
-    return reduceMotion ? "fade" : "slide";
-  };
-
-  const showWeekly = (fromKeyboard = false) => {
+  const showWeekly = () => {
     setDirection(1);
-    setViewMode(viewModeFor(fromKeyboard));
     setView("weekly");
   };
 
-  const showMain = (fromKeyboard = false) => {
+  const showMain = () => {
     setDirection(-1);
-    setViewMode(viewModeFor(fromKeyboard));
-    returnFocus.current = true;
     setView("main");
+    // focus returns to the card that opened the signup (also when Motion reuses it mid-exit)
+    requestAnimationFrame(() =>
+      weeklyCard.current?.focus({ preventScroll: true })
+    );
     if (status === "error") {
       setStatus("idle");
       setMessage("");
     }
   };
 
-  useEffect(() => {
-    if (weeklyCard && returnFocus.current) {
-      returnFocus.current = false;
-      weeklyCard.focus({ preventScroll: true });
-    }
-  }, [weeklyCard]);
-
-  useEffect(() => {
-    if (!mainView) {
-      return;
-    }
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) {
-        setMainHeight(entry.borderBoxSize[0]?.blockSize);
-      }
-    });
-    observer.observe(mainView);
-    return () => observer.disconnect();
-  }, [mainView]);
-
+  /* Escape goes back from the signup view, and dismisses from the main view */
   useEffect(() => {
     if (!open) {
       return;
@@ -245,7 +197,7 @@ export const SubscribePrompt = () => {
         return;
       }
       if (view === "weekly") {
-        showMain(true);
+        showMain();
       } else {
         dismiss();
       }
@@ -286,7 +238,7 @@ export const SubscribePrompt = () => {
   };
 
   const main = (
-    <div ref={setMainView} className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3 p-4">
       <LogoMark aria-hidden="true" className="size-6" />
 
       <div className="flex flex-col gap-1">
@@ -339,9 +291,9 @@ export const SubscribePrompt = () => {
       </div>
 
       <button
-        ref={setWeeklyCard}
+        ref={weeklyCard}
         type="button"
-        onClick={(event) => showWeekly(event.detail === 0)}
+        onClick={showWeekly}
         className={cn(
           weeklyCta,
           "flex w-full items-center gap-3 rounded-xl p-1.5 pr-2.5 text-left transition-[filter,scale] duration-150 ease-out outline-none focus-visible:ring-[3px] active:scale-[0.97]"
@@ -364,7 +316,7 @@ export const SubscribePrompt = () => {
   );
 
   const weekly = (
-    <div className="flex flex-col gap-3 p-4" style={{ minHeight: mainHeight }}>
+    <div className="flex flex-col gap-3 p-4">
       <div className="flex h-6 items-center justify-center gap-2">
         <ShadcnWeeklyIcon className="size-5 shrink-0" />
         <span className="text-sm font-semibold tracking-tight">
@@ -373,8 +325,7 @@ export const SubscribePrompt = () => {
       </div>
 
       {status === "success" ? (
-        /* the confirmation takes over the view, centred in the space the form used */
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="flex flex-col items-center gap-4 py-2 text-center">
           <span className="grid size-10 place-items-center rounded-full bg-[#0082fb]/10 text-[#0082fb]">
             <CheckIcon
               aria-hidden="true"
@@ -520,74 +471,67 @@ export const SubscribePrompt = () => {
   );
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.dialog
-          open
-          aria-labelledby="subscribe-prompt-title"
-          aria-describedby="subscribe-prompt-description"
-          initial={
-            reduceMotion
-              ? { opacity: 0 }
-              : { opacity: 0, transform: "translateY(24px) scale(0.98)" }
-          }
-          animate={{
-            opacity: 1,
-            transform: reduceMotion ? "none" : "translateY(0px) scale(1)",
-            transition: reduceMotion
-              ? { duration: 0.15 }
-              : { duration: 0.35, ease: [0.32, 0.72, 0, 1] },
-          }}
-          exit={
-            reduceMotion
-              ? { opacity: 0, transition: { duration: 0.15 } }
-              : {
-                  opacity: 0,
-                  transform: "translateY(16px) scale(0.98)",
-                  transition: { duration: 0.2, ease: easeOut },
-                }
-          }
-          className="bg-popover text-popover-foreground fixed right-4 bottom-4 left-auto z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto rounded-2xl border p-0 shadow-xl sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)] sm:w-[22rem] print:hidden"
-        >
-          {view === "weekly" ? (
+    // reduced motion: Motion skips the movement and keeps the fades
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open ? (
+          <motion.dialog
+            open
+            aria-labelledby="subscribe-prompt-title"
+            aria-describedby="subscribe-prompt-description"
+            initial={{ opacity: 0, transform: "translateY(24px) scale(0.98)" }}
+            animate={{
+              opacity: 1,
+              transform: "translateY(0px) scale(1)",
+              transition: { duration: 0.35, ease: [0.32, 0.72, 0, 1] },
+            }}
+            exit={{
+              opacity: 0,
+              transform: "translateY(16px) scale(0.98)",
+              transition: { duration: 0.2, ease: easeOut },
+            }}
+            className="bg-popover text-popover-foreground fixed right-4 bottom-4 left-auto z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto rounded-2xl border p-0 shadow-xl sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)] sm:w-[22rem] print:hidden"
+          >
+            {view === "weekly" ? (
+              <button
+                type="button"
+                aria-label="Back"
+                onClick={showMain}
+                className={cn(cornerButton, "left-3")}
+              >
+                <ArrowLeftIcon aria-hidden="true" className="size-4" />
+              </button>
+            ) : null}
             <button
               type="button"
-              aria-label="Back"
-              onClick={(event) => showMain(event.detail === 0)}
-              className={cn(cornerButton, "left-3")}
+              aria-label="Dismiss"
+              onClick={dismiss}
+              className={cn(cornerButton, "right-3")}
             >
-              <ArrowLeftIcon aria-hidden="true" className="size-4" />
+              <XIcon aria-hidden="true" className="size-4" />
             </button>
-          ) : null}
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={dismiss}
-            className={cn(cornerButton, "right-3")}
-          >
-            <XIcon aria-hidden="true" className="size-4" />
-          </button>
 
-          <div className="relative overflow-hidden">
-            <AnimatePresence
-              initial={false}
-              mode="popLayout"
-              custom={{ direction, mode: viewMode }}
-            >
-              <motion.div
-                key={view}
-                custom={{ direction, mode: viewMode }}
-                variants={viewVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
+            <div className="relative overflow-hidden">
+              <AnimatePresence
+                initial={false}
+                mode="popLayout"
+                custom={direction}
               >
-                {view === "main" ? main : weekly}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </motion.dialog>
-      ) : null}
-    </AnimatePresence>
+                <motion.div
+                  key={view}
+                  custom={direction}
+                  variants={slide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                >
+                  {view === "main" ? main : weekly}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </motion.dialog>
+        ) : null}
+      </AnimatePresence>
+    </MotionConfig>
   );
 };
