@@ -132,21 +132,18 @@ export const SubscribePrompt = () => {
   const [view, setView] = useState<View>("main");
   const [direction, setDirection] = useState(1);
   const weeklyCard = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   /*
-   * The card animates to the height of the view inside it instead of jumping:
-   * the incoming view is measured, and the leaving one is ignored.
+   * The card animates to the height of the views wrapper instead of jumping.
+   * The leaving view is taken out of the flow while it exits (popLayout), so
+   * the wrapper is always as tall as the current view.
    */
-  const [viewNode, setViewNode] = useState<HTMLDivElement | null>(null);
+  const [views, setViews] = useState<HTMLDivElement | null>(null);
   const [viewHeight, setViewHeight] = useState<number | "auto">("auto");
-  const trackView = useCallback((node: HTMLDivElement | null) => {
-    if (node) {
-      setViewNode(node);
-    }
-  }, []);
 
   useEffect(() => {
-    if (!viewNode) {
+    if (!views) {
       return;
     }
     const observer = new ResizeObserver(([entry]) => {
@@ -154,9 +151,9 @@ export const SubscribePrompt = () => {
         setViewHeight(entry.borderBoxSize[0]?.blockSize ?? "auto");
       }
     });
-    observer.observe(viewNode);
+    observer.observe(views);
     return () => observer.disconnect();
-  }, [viewNode]);
+  }, [views]);
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -199,6 +196,10 @@ export const SubscribePrompt = () => {
   };
 
   const showMain = () => {
+    // stay on the signup while it is sending, so its confirmation is seen
+    if (status === "loading") {
+      return;
+    }
     setDirection(-1);
     setView("main");
     // focus returns to the card that opened the signup (also when Motion reuses it mid-exit)
@@ -219,6 +220,16 @@ export const SubscribePrompt = () => {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") {
+        return;
+      }
+      // an Escape meant for a search box or a menu elsewhere leaves the prompt alone
+      const active = document.activeElement;
+      if (
+        event.defaultPrevented ||
+        (active &&
+          active !== document.body &&
+          !dialog.current?.contains(active))
+      ) {
         return;
       }
       if (view === "weekly") {
@@ -501,6 +512,7 @@ export const SubscribePrompt = () => {
       <AnimatePresence>
         {open ? (
           <motion.dialog
+            ref={dialog}
             open
             aria-labelledby="subscribe-prompt-title"
             aria-describedby="subscribe-prompt-description"
@@ -523,8 +535,9 @@ export const SubscribePrompt = () => {
               <button
                 type="button"
                 aria-label="Back"
+                disabled={status === "loading"}
                 onClick={showMain}
-                className={cn(cornerButton, "left-3")}
+                className={cn(cornerButton, "left-3 disabled:opacity-50")}
               >
                 <ArrowLeftIcon aria-hidden="true" className="size-4" />
               </button>
@@ -544,23 +557,24 @@ export const SubscribePrompt = () => {
               animate={{ height: viewHeight }}
               transition={{ duration: 0.28, ease: easeOut }}
             >
-              <AnimatePresence
-                initial={false}
-                mode="popLayout"
-                custom={direction}
-              >
-                <motion.div
-                  key={view}
-                  ref={trackView}
+              <div ref={setViews} className="relative">
+                <AnimatePresence
+                  initial={false}
+                  mode="popLayout"
                   custom={direction}
-                  variants={slide}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
                 >
-                  {view === "main" ? main : weekly}
-                </motion.div>
-              </AnimatePresence>
+                  <motion.div
+                    key={view}
+                    custom={direction}
+                    variants={slide}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
+                    {view === "main" ? main : weekly}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </motion.div>
           </motion.dialog>
         ) : null}
