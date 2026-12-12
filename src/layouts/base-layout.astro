@@ -1,8 +1,10 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import Head from "@/components/head.astro";
 import Header from "@/components/header.astro";
 import ScrollToTop from "@/components/scroll-to-top.astro";
 import Footer from "@/components/footer.astro";
+import { SubscribePrompt } from "@/components/subscribe-prompt";
 import { Toaster } from "@/components/ui/sonner";
 import { isNoindexRoute } from "@/constants/noindex";
 import "@/styles/global.css";
@@ -18,8 +20,9 @@ const { title, description, noindex, nofollow } = Astro.props;
 const shouldNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
 ---
 
-<html lang="en">
+<html lang="en" transition:animate="none">
   <head>
+    <ClientRouter fallback="swap" />
     <Head
       title={title}
       description={description}
@@ -41,6 +44,12 @@ const shouldNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
       };
       const isDark = getThemePreference() === "dark";
       document.documentElement.classList.toggle("dark", isDark);
+      document.addEventListener("astro:before-swap", ({ newDocument }) => {
+        newDocument.documentElement.classList.toggle(
+          "dark",
+          document.documentElement.classList.contains("dark")
+        );
+      });
 
       if (typeof localStorage !== "undefined") {
         const observer = new MutationObserver(() => {
@@ -64,6 +73,9 @@ const shouldNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
     <Footer />
 
     <Toaster client:load />
-    <ScrollToTop />
+    <SubscribePrompt client:idle transition:persist />
+    <div class="contents" transition:persist="scroll-to-top">
+      <ScrollToTop />
+    </div>
   </body>
 </html>

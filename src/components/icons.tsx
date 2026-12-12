@@ -46,6 +46,35 @@ export const GitHubIcon = ({ className }: IconProps) => (
   </svg>
 );
 
+export const ShadcnWeeklyIcon = ({ className }: IconProps) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 512 512"
+    fill="none"
+    aria-hidden="true"
+    className={className}
+  >
+    <defs>
+      <linearGradient id="shadcn-weekly-app-bg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#41a4ff" />
+        <stop offset="1" stopColor="#0082fb" />
+      </linearGradient>
+    </defs>
+    <rect width="512" height="512" fill="url(#shadcn-weekly-app-bg)" rx="128" />
+    <g
+      transform="translate(256 256) scale(0.95) translate(-168 -124)"
+      stroke="#fff"
+      strokeWidth="32"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M0 128 80 208" />
+      <path d="M16 40 168 192 320 40" />
+      <path d="M336 128 256 208" />
+    </g>
+  </svg>
+);
+
 export const DiscordIcon = ({ className }: IconProps) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

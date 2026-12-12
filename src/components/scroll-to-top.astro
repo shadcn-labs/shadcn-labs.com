@@ -69,6 +69,10 @@ import { Button } from "@/components/ui/button";
       visibility 180ms;
   }
 
+  :global(body:has([data-subscribe-prompt][open]) [data-scroll-to-top]) {
+    display: none;
+  }
+
   :global([data-scroll-to-top][data-visible="true"]) {
     visibility: visible;
     opacity: 1;

@@ -7,6 +7,7 @@ export const LINKS = {
   INSTAGRAM: "https://www.instagram.com/shadcnlabs",
   LINKEDIN: "https://www.linkedin.com/company/shadcn-labs",
   REDDIT: "https://reddit.com/r/shadcnlabs",
+  SHADCN_WEEKLY_LATEST_ISSUE: "https://www.shadcnweekly.com/issue/latest",
   THREADS: "https://www.threads.com/@shadcnlabs",
   X: "https://twitter.com/shadcnlabs",
 };
