@@ -77,6 +77,7 @@ const TYPE_CREDITS = [
       aria-label="Get the font"
       class={buttonVariants({
         size: "default",
+        variant: "primary",
         className: "max-sm:w-8 max-sm:px-0",
       })}
     >
@@ -361,7 +362,7 @@ const TYPE_CREDITS = [
 <script>
   import {
     FONT_FAMILY_EVENT,
-    FONT_FAMILY_PARAM,
+    getFontFamilyFromUrl,
     isFontFamily,
     setFontFamily,
   } from "@/components/font/use-font-family";
@@ -381,13 +382,9 @@ const TYPE_CREDITS = [
     }
   });
 
-  // Apply the font family from the URL on first load so deep links like
-  // /font?type=serif render the correct family before any interaction.
-  const initialFamily = new URLSearchParams(window.location.search).get(
-    FONT_FAMILY_PARAM
-  );
-
-  if (isFontFamily(initialFamily)) {
-    setFontFamily(initialFamily);
-  }
+  document.addEventListener("astro:page-load", () => {
+    if (document.querySelector("[data-family-face]")) {
+      setFontFamily(getFontFamilyFromUrl());
+    }
+  });
 </script>

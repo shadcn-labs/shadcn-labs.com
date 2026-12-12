@@ -76,10 +76,10 @@ const subscribeToShadcnWeekly = async (input: {
 
 /** Shadcn Weekly's brand blue, from its app icon. */
 const weeklyCta =
-  "border-0 bg-linear-to-b from-[#41a4ff] to-[#0082fb] text-white shadow-sm hover:brightness-110 focus-visible:ring-[#0082fb]/40";
+  "border-0 bg-linear-to-b from-[#41a4ff] to-[#0082fb] text-white shadow-sm hover:text-white hover:brightness-110 focus-visible:ring-[#0082fb]/40";
 
 const cornerButton =
-  "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring absolute top-3 z-10 grid size-8 place-items-center rounded-full transition-colors outline-none focus-visible:ring-2";
+  "text-muted-foreground absolute top-3 z-10 rounded-full focus-visible:ring-2";
 
 /** Strong ease-out: starts fast, so the interface answers immediately. */
 const easeOut = [0.23, 1, 0.32, 1] as const;
@@ -294,6 +294,7 @@ export const SubscribePrompt = () => {
 
       <div className="grid grid-cols-2 gap-2">
         <Button
+          size="lg"
           nativeButton={false}
           className="justify-center"
           render={
@@ -309,6 +310,7 @@ export const SubscribePrompt = () => {
           }
         />
         <Button
+          size="lg"
           nativeButton={false}
           variant="outline"
           className="justify-center"
@@ -326,13 +328,13 @@ export const SubscribePrompt = () => {
         />
       </div>
 
-      <button
+      <Button
         ref={weeklyCard}
         type="button"
         onClick={showWeekly}
         className={cn(
           weeklyCta,
-          "flex w-full items-center gap-3 rounded-xl p-1.5 pr-2.5 text-left transition-[filter,scale] duration-150 ease-out outline-none focus-visible:ring-[3px] active:scale-[0.97]"
+          "h-auto w-full gap-3 rounded-xl p-1.5 pr-2.5 text-left font-normal whitespace-normal transition-[filter,scale] duration-150 ease-out active:scale-[0.97]"
         )}
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/15">
@@ -347,7 +349,7 @@ export const SubscribePrompt = () => {
           </span>
         </span>
         <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
-      </button>
+      </Button>
     </div>
   );
 
@@ -390,6 +392,7 @@ export const SubscribePrompt = () => {
             </span>
           </output>
           <Button
+            size="lg"
             nativeButton={false}
             variant="outline"
             className="w-full"
@@ -474,6 +477,7 @@ export const SubscribePrompt = () => {
               }}
             />
             <Button
+              size="lg"
               type="submit"
               disabled={status === "loading"}
               className={cn(weeklyCta, "w-full")}
@@ -512,6 +516,7 @@ export const SubscribePrompt = () => {
       <AnimatePresence>
         {open ? (
           <motion.dialog
+            data-subscribe-prompt=""
             ref={dialog}
             open
             aria-labelledby="subscribe-prompt-title"
@@ -529,27 +534,31 @@ export const SubscribePrompt = () => {
               transition: { duration: 0.2, ease: easeOut },
               y: 16,
             }}
-            className="bg-popover text-popover-foreground fixed right-4 bottom-4 left-auto z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto rounded-2xl border p-0 shadow-xl sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)] sm:w-[22rem] print:hidden"
+            className="bg-popover text-popover-foreground fixed right-4 bottom-4 left-auto z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto rounded-xl border p-0 shadow-xl sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-3rem)] sm:w-[22rem] print:hidden"
           >
             {view === "weekly" ? (
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-label="Back"
                 disabled={status === "loading"}
                 onClick={showMain}
-                className={cn(cornerButton, "left-3 disabled:opacity-50")}
+                className={cn(cornerButton, "left-3")}
               >
                 <ArrowLeftIcon aria-hidden="true" className="size-4" />
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               type="button"
               aria-label="Dismiss"
               onClick={dismiss}
               className={cn(cornerButton, "right-3")}
             >
               <XIcon aria-hidden="true" className="size-4" />
-            </button>
+            </Button>
 
             <motion.div
               className="relative overflow-hidden"
