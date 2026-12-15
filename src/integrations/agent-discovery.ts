@@ -9,45 +9,27 @@ import type { AstroIntegration } from "astro";
 
 import { AGENT_PAGES, AGENT_PATHS } from "../constants/agent-discovery";
 
-// Agent-facing HTTP behavior for the Vercel deployment, built on Agentside
-// (https://useagentside.com/docs):
-//
-// - `prerenderHtml` turns every built page into a Markdown twin and writes it
-//   next to the page, which also skips `404.html` and `noindex` pages
-// - `applyVercelBuildOutput` adds the Build Output API routes ahead of the
-//   filesystem phase: `Link`/`Vary` on pages, content types and `Vary` on
-//   Markdown, `X-Robots-Tag` on direct `.md` requests, and the resource
-//   rewrites for `Accept: text/markdown` and known AI agents
-//
-// Pages whose twin is written by an Astro endpoint or rendered live already
-// have their `.md` file, so the HTML conversion skips them.
-//
-// https://vercel.com/docs/build-output-api/configuration#routes
-
-/** Pages that keep a hand-written twin instead of a converted one. */
-export const HAND_WRITTEN_TWINS = AGENT_PAGES.filter(
+const HAND_WRITTEN_TWINS = AGENT_PAGES.filter(
   (page) => page.twin !== "html"
 ).map((page) => page.path);
 
 interface HeaderCondition {
   key: string;
   type: "header";
-  value: string;
+  value?: string;
 }
 
-export interface VercelRoute {
+interface VercelRoute {
   continue?: boolean;
-  dest?: string;
   handle?: string;
   has?: HeaderCondition[];
   headers?: Record<string, string>;
   missing?: HeaderCondition[];
-  middlewarePath?: string;
   src?: string;
   status?: number;
 }
 
-export interface VercelOutputConfig {
+interface VercelOutputConfig {
   [key: string]: unknown;
   overrides?: Record<string, { contentType?: string; path?: string }>;
   routes?: VercelRoute[];
@@ -61,14 +43,17 @@ const CONTENT_TYPES: [suffix: string, contentType: string][] = [
 const escapeRegExp = (value: string) =>
   value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
-/**
- * What Agentside leaves to the site: cross-origin reads of the discovery
- * documents, `noindex` on `llms.txt`, and exact content types for the files
- * the adapter would otherwise serve as `application/octet-stream`.
- */
-export const addDiscoveryHeaders = (
+// Case-insensitive: each letter becomes `[xX]`.
+const ACCEPTS_PAGE =
+  String.raw`.*(text/(html|(x-)?markdown|\*)|\*/\*).*`.replaceAll(
+    /[a-z]/gu,
+    (c) => `[${c}${c.toUpperCase()}]`
+  );
+
+const addDiscoveryRoutes = (
   config: VercelOutputConfig,
-  staticFiles: string[]
+  staticFiles: string[],
+  pagePaths: string[]
 ): VercelOutputConfig => {
   const routes = [...(config.routes ?? [])];
   const filesystem = routes.findIndex((route) => route.handle === "filesystem");
@@ -90,6 +75,15 @@ export const addDiscoveryHeaders = (
       src: `^${escapeRegExp(AGENT_PATHS.LLMS_TXT)}$`,
     }
   );
+
+  // Pages with an Accept header that rules out both HTML and Markdown get 406.
+  routes.unshift({
+    has: [{ key: "accept", type: "header" }],
+    headers: { Vary: "Accept, User-Agent" },
+    missing: [{ key: "accept", type: "header", value: ACCEPTS_PAGE }],
+    src: `^(?:${pagePaths.map(escapeRegExp).join("|")})/?$`,
+    status: 406,
+  });
 
   const overrides = { ...config.overrides };
   for (const file of staticFiles) {
@@ -117,35 +111,35 @@ export const agentDiscovery = (): AstroIntegration => {
         const pages = await prerenderHtml({
           dir: fileURLToPath(dir),
           exclude: HAND_WRITTEN_TWINS,
-          // The page title lives in the header (`<h1>` logo) rather than in
-          // `<main>`, so converting the whole body keeps the title and avoids
-          // Agentside falling back to the document `<h1>` for every page.
+          // The page title is the header's <h1>, outside <main>.
           selector: "body",
           siteUrl: site.href,
         });
         logger.info(`Wrote ${pages.length} Markdown twins.`);
 
+        const pagePaths = [
+          ...new Set([
+            ...AGENT_PAGES.map((page) => page.path),
+            ...pages.map((page) => page.path),
+          ]),
+        ];
         const outputDir = new URL(".vercel/output/", root);
         await applyVercelBuildOutput({
           llms: true,
           outputDir: fileURLToPath(outputDir),
-          paths: [
-            ...new Set([
-              ...AGENT_PAGES.map((page) => page.path),
-              ...pages.map((page) => page.path),
-            ]),
-          ],
+          paths: pagePaths,
           siteUrl: site.href,
         });
 
+        const configUrl = new URL("config.json", outputDir);
         const config = JSON.parse(
-          await readFile(new URL("config.json", outputDir), "utf-8")
+          await readFile(configUrl, "utf-8")
         ) as VercelOutputConfig;
         const files = await readdir(fileURLToPath(dir), { recursive: true });
         const staticFiles = files.map((file) => file.replaceAll("\\", "/"));
         await writeFile(
-          new URL("config.json", outputDir),
-          `${JSON.stringify(addDiscoveryHeaders(config, staticFiles), null, 2)}\n`
+          configUrl,
+          `${JSON.stringify(addDiscoveryRoutes(config, staticFiles, pagePaths), null, 2)}\n`
         );
         logger.info("Added agent discovery and negotiation routes.");
       },

@@ -7,9 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
 import { SOCIALS } from "@/constants/social";
 import type { Contributor, IssuesSnapshot } from "@/lib/github";
-
-// Agent-facing representations of the site. Every list is derived from the
-// same constants and data the HTML pages render, so the two cannot drift.
+import type { SkillPage } from "@/lib/skills";
 
 const pageLines = (origin: URL) =>
   AGENT_PAGES.filter((page) => page.path !== ROUTES.HOME)
@@ -19,7 +17,6 @@ const pageLines = (origin: URL) =>
     )
     .join("\n");
 
-/** Markdown twin of /contact (the HTML page is rendered on demand). */
 export const buildContactMarkdown = (origin: URL) => `# Contact
 
 > Get in touch with ${SITE.NAME}: send a message or reach us by email and Discord.
@@ -33,7 +30,6 @@ export const buildContactMarkdown = (origin: URL) => `# Contact
 ${SOCIALS.map((social) => `- [${social.name}](${social.url})`).join("\n")}
 `;
 
-/** Live Markdown twin of /issues, from the same snapshot as the page. */
 export const buildIssuesMarkdown = ({
   fetchedAt,
   groups,
@@ -57,7 +53,6 @@ Could not load issues right now. See ${LINKS.GITHUB}.
 ${group.issues
   .map(
     (issue) =>
-      // Brackets and backslashes in titles would end the link label early.
       `- [#${issue.number} ${issue.title.replaceAll(/[\\[\]]/gu, String.raw`\$&`)}](${issue.html_url})`
   )
   .join("\n")}`
@@ -67,7 +62,6 @@ ${sections.length > 0 ? sections.join("\n\n") : "No open issues right now."}
 `;
 };
 
-/** Live Markdown twin of /contributors. */
 export const buildContributorsMarkdown = (
   contributors: Contributor[] | null
 ) => {
@@ -90,18 +84,21 @@ ${contributors
 `;
 };
 
-/** Markdown sitemap listing every Markdown twin (AEO discovery §4). */
-export const buildSitemapMarkdown = (origin: URL) => `# Sitemap
+export const buildSitemapMarkdown = (
+  origin: URL,
+  skillPages: SkillPage[]
+) => `# Sitemap
 
 Markdown versions of every ${SITE.NAME} page.
 
-${AGENT_PAGES.map(
-  (page) =>
-    `- [${page.label}](${new URL(toMarkdownPath(page.path), origin).href}): ${page.summary}`
-).join("\n")}
+${[...AGENT_PAGES, ...skillPages]
+  .map(
+    (page) =>
+      `- [${page.label}](${new URL(toMarkdownPath(page.path), origin).href}): ${page.summary}`
+  )
+  .join("\n")}
 `;
 
-/** llms.txt (https://llmstxt.org) with when-to-use guidance. */
 export const buildLlmsTxt = (origin: URL) => `# ${SITE.NAME}
 
 > ${SITE.NAME} builds open-source shadcn/ui component registries, templates, and agent skills for React developers. It is a community organization, not the official shadcn/ui project.

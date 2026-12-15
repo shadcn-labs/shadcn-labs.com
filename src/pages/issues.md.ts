@@ -8,7 +8,6 @@ import {
 } from "@/lib/github";
 import { markdownHeaders } from "@/lib/markdown-response";
 
-// Live like the page's issues island, with the same CDN caching.
 export const prerender = false;
 
 export const GET: APIRoute = async () => {

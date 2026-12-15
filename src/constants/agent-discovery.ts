@@ -1,7 +1,5 @@
 import { ROUTES } from "./routes";
 
-// Machine-readable endpoints for AI agents. Dependency-free so both the site
-// and `astro.config.mjs` (which emits the Vercel routes) can import it.
 export const AGENT_PATHS = {
   AI_CATALOG: "/.well-known/ai-catalog.json",
   HOME_MARKDOWN: "/index.md",
@@ -10,22 +8,14 @@ export const AGENT_PATHS = {
   SITEMAP_MARKDOWN: "/sitemap.md",
 } as const;
 
-/**
- * How a page's Markdown twin (`<path>.md`) is produced:
- * - `html`: converted from the prerendered HTML at build time
- * - `endpoint`: written by a prerendered `src/pages/<path>.md.ts` endpoint
- * - `live`: rendered on demand from live data, like the page's server island
- */
-export type TwinSource = "endpoint" | "html" | "live";
-
+// html: converted at build time; endpoint: prerendered `.md.ts`; live: rendered on demand.
 export interface AgentPage {
   label: string;
   path: string;
   summary: string;
-  twin: TwinSource;
+  twin: "endpoint" | "html" | "live";
 }
 
-// Every indexable page, each with a Markdown twin.
 export const AGENT_PAGES: AgentPage[] = [
   {
     label: "Home",

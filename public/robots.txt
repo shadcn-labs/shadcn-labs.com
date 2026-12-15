@@ -1,5 +1,3 @@
-# Content Signals (https://contentsignals.org): this site may be used for
-# search indexing, as input to AI answers, and for AI model training.
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /

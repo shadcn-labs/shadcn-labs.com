@@ -35,7 +35,6 @@ export default defineConfig({
       entrypoint: "astro/assets/services/sharp",
     },
   },
-  // Runs after the Vercel adapter has written `.vercel/output/config.json`.
   integrations: [react(), agentDiscovery()],
   // Skill pages render remote SKILL.md files; code follows the site theme
   // through the --shiki-light/--shiki-dark variables (skill-detail.astro).

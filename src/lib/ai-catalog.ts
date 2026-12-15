@@ -2,24 +2,17 @@ import { toMarkdownPath } from "@usenotra/agentside";
 
 import { SITE } from "@/constants/site";
 
-// AI Catalog data model v0.9 (https://ai-catalog.io/), served for ARD at
-// `/.well-known/ai-catalog.json`. Entries point at each skill page's
-// Markdown twin; skills are installed with `npx skills add shadcn-labs/skills`.
-export const AI_CATALOG_SPEC_VERSION = "0.9";
-// Publisher segment of `urn:air:{publisher}:{name}:{kind}` identifiers.
+// https://ai-catalog.io/
+const AI_CATALOG_SPEC_VERSION = "0.9";
 const PUBLISHER_DOMAIN = "shadcn-labs.com";
 
 export interface CatalogSkill {
   description: string;
-  /** Directory under the skills repo, used to look up representative queries. */
   dir: string;
   name: string;
-  /** HTML path of the skill page, e.g. `/skills/labs/icon-set-audit`. */
   path: string;
 }
 
-// Search phrases registries embed to match user intent to each skill. Skills
-// added upstream without an entry here are still listed, just without them.
 const REPRESENTATIVE_QUERIES: Record<string, string[]> = {
   "icon-set-audit": [
     "audit my SVG icon set for inconsistencies",

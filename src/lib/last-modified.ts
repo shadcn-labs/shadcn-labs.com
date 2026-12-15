@@ -2,12 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * Date of the latest commit touching any of `files` (relative to `cwd`, the
- * repository root), as an ISO timestamp. `undefined` when history cannot
- * tell: no git, no commit, or a shallow clone whose cut-off commit stands in
- * for older history.
- */
+// Undefined when a shallow clone's cut-off commit would stand in for older history.
 export const gitLastModified = (
   files: string[],
   cwd = process.cwd()

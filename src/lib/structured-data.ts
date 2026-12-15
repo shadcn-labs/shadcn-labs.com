@@ -3,7 +3,6 @@ import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
 import { SOCIALS } from "@/constants/social";
 
-/** schema.org Organization JSON-LD rendered in every page head. */
 export const buildOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
