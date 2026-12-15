@@ -50,12 +50,87 @@ const ACCEPTS_PAGE =
     (c) => `[${c}${c.toUpperCase()}]`
   );
 
+const MAX_CONDITION_LENGTH = 4096;
+const ALTERNATION_PREFIX = ".*(?:";
+const ALTERNATION_SUFFIX = ").*";
+
+const splitTopLevelAlternation = (source: string) => {
+  const parts: string[] = [];
+  let depth = 0;
+  let inClass = false;
+  let start = 0;
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    if (char === "\\") {
+      i += 1;
+    } else if (inClass) {
+      inClass = char !== "]";
+    } else if (char === "[") {
+      inClass = true;
+    } else if (char === "(") {
+      depth += 1;
+    } else if (char === ")") {
+      depth -= 1;
+    } else if (char === "|" && depth === 0) {
+      parts.push(source.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(source.slice(start));
+  return parts;
+};
+
+// Vercel rejects header conditions over 4096 characters, and Agentside's
+// user-agent pattern is longer, so its alternation is spread over several routes.
+const splitLongConditions = (route: VercelRoute): VercelRoute[] => {
+  const has = route.has ?? [];
+  const index = has.findIndex(
+    (condition) => (condition.value?.length ?? 0) > MAX_CONDITION_LENGTH
+  );
+  if (index === -1) {
+    return [route];
+  }
+  const condition = has[index];
+  const value = condition.value ?? "";
+  if (
+    !(
+      value.startsWith(ALTERNATION_PREFIX) && value.endsWith(ALTERNATION_SUFFIX)
+    )
+  ) {
+    throw new Error(`Cannot split long route condition on ${route.src}.`);
+  }
+
+  const budget =
+    MAX_CONDITION_LENGTH -
+    ALTERNATION_PREFIX.length -
+    ALTERNATION_SUFFIX.length;
+  const chunks: string[] = [];
+  for (const part of splitTopLevelAlternation(
+    value.slice(ALTERNATION_PREFIX.length, -ALTERNATION_SUFFIX.length)
+  )) {
+    const last = chunks.at(-1);
+    if (last !== undefined && last.length + 1 + part.length <= budget) {
+      chunks[chunks.length - 1] = `${last}|${part}`;
+    } else {
+      chunks.push(part);
+    }
+  }
+
+  return chunks.map((chunk) => ({
+    ...route,
+    has: has.with(index, {
+      ...condition,
+      value: `${ALTERNATION_PREFIX}${chunk}${ALTERNATION_SUFFIX}`,
+    }),
+  }));
+};
+
 const addDiscoveryRoutes = (
   config: VercelOutputConfig,
   staticFiles: string[],
   pagePaths: string[]
 ): VercelOutputConfig => {
-  const routes = [...(config.routes ?? [])];
+  const routes = (config.routes ?? []).flatMap(splitLongConditions);
   const filesystem = routes.findIndex((route) => route.handle === "filesystem");
   if (filesystem === -1) {
     throw new Error("Vercel output config has no filesystem handle.");
