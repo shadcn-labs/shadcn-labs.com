@@ -9,6 +9,7 @@ export const ROUTES = {
   PRESS: "/press",
   PRIVACY: "/privacy",
   REFUNDS: "/refunds",
+  SKILLS: "/skills",
   SPONSORS: "/sponsors",
   SPONSORS_WELCOME: "/sponsors/welcome",
   TERMS: "/terms",

@@ -1,0 +1,43 @@
+---
+import { GitHubIcon } from "@/components/icons";
+import { CommandBox } from "@/components/skills/command-box";
+import { SkillBreadcrumb } from "@/components/skills/skill-breadcrumb";
+import { SkillList } from "@/components/skills/skill-list";
+import { installCommand, repoLabel, repoUrl } from "@/lib/skills";
+import type { SkillGroup } from "@/lib/skills";
+
+interface Props {
+  group: SkillGroup;
+}
+
+const { group } = Astro.props;
+---
+
+<section id="skills" class="view-container">
+  <SkillBreadcrumb items={[{ label: group.project }]} />
+
+  <div class="space-y-1 pt-3">
+    <h2>
+      {group.project} skills{" "}
+      <span class="font-mono">[{group.skills.length}]</span>
+    </h2>
+    <a
+      href={repoUrl(group.repo)}
+      target="_blank"
+      class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+    >
+      <GitHubIcon className="size-3.5" />
+      {repoLabel(group.repo)}
+    </a>
+  </div>
+
+  <CommandBox client:visible command={installCommand(group.repo)} />
+
+  {
+    /* The hydrated CommandBox renders inside a display: contents island, so
+    the container's vertical rhythm skips it; the list sets its own gap. */
+  }
+  <div class="pt-6">
+    <SkillList skills={group.skills} />
+  </div>
+</section>

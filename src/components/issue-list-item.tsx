@@ -1,4 +1,10 @@
 import { Badge } from "@/components/ui/badge";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
 import { UTM_PARAMS } from "@/constants/site";
 import type { GitHubIssue } from "@/lib/github";
 import { addQueryParams } from "@/lib/url";
@@ -15,30 +21,29 @@ const formatDate = (value: string): string =>
   });
 
 export const IssueListItem = ({ issue }: IssueListItemProps) => (
-  <li>
-    <a
-      className="link"
-      target="_blank"
-      href={addQueryParams(issue.html_url, UTM_PARAMS)}
-    >
-      #{issue.number} {issue.title}
-    </a>
-    <br />
-    {issue.labels.length > 0 && (
-      <>
-        <span className="inline-flex flex-wrap items-center gap-1.5">
+  <Item
+    size="compact"
+    render={
+      <a target="_blank" href={addQueryParams(issue.html_url, UTM_PARAMS)} />
+    }
+  >
+    <ItemContent>
+      <ItemTitle>
+        #{issue.number} {issue.title}
+      </ItemTitle>
+      {issue.labels.length > 0 && (
+        <span className="flex flex-wrap items-center gap-1.5">
           {issue.labels.map((label) => (
             <Badge key={label.name} variant="secondary">
               {label.name}
             </Badge>
           ))}
         </span>
-        <br />
-      </>
-    )}
-    <span className="text-muted-foreground text-sm">
-      opened {formatDate(issue.created_at)} · {issue.comments} comment
-      {issue.comments === 1 ? "" : "s"}
-    </span>
-  </li>
+      )}
+      <ItemDescription>
+        opened {formatDate(issue.created_at)} · {issue.comments} comment
+        {issue.comments === 1 ? "" : "s"}
+      </ItemDescription>
+    </ItemContent>
+  </Item>
 );

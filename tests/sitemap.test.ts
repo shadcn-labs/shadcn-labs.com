@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { ROUTES } from "@/constants/routes";
 import { gitLastModified } from "@/lib/last-modified";
 import { buildSitemapXml } from "@/lib/sitemap";
 
@@ -50,6 +51,19 @@ describe("buildSitemapXml", () => {
       expect(entry(xml, pagePath)).toBeDefined();
       expect(entry(xml, pagePath)).not.toContain("<lastmod>");
     }
+    expect(xml).not.toContain("/sponsors/welcome");
+  });
+
+  it("adds generated paths once, without dates, and skips noindex ones", () => {
+    const xml = buildSitemapXml(origin, () => "2026-10-01T00:00:00.000Z", [
+      ROUTES.SKILLS,
+      "/skills/termcn",
+      ROUTES.SPONSORS_WELCOME,
+    ]);
+
+    expect(xml.match(/\/skills\/<\/loc>/gu)).toHaveLength(1);
+    expect(entry(xml, "/skills/termcn/")).toBeDefined();
+    expect(entry(xml, "/skills/termcn/")).not.toContain("<lastmod>");
     expect(xml).not.toContain("/sponsors/welcome");
   });
 });

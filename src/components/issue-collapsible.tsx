@@ -9,6 +9,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { ItemGroup } from "@/components/ui/item";
 
 interface IssueCollapsibleProps {
   children: ReactNode;
@@ -38,7 +39,7 @@ const IssueCollapsible = ({ children, count }: IssueCollapsibleProps) => {
         />
       </div>
       <CollapsibleContent hiddenUntilFound>
-        <ul className="space-y-2 pt-2">{children}</ul>
+        <ItemGroup className="-mx-2 w-auto gap-0 pt-2">{children}</ItemGroup>
       </CollapsibleContent>
     </Collapsible>
   );

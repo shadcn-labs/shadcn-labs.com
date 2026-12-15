@@ -1,5 +1,5 @@
 // HTML/Markdown content negotiation per the AEO Spec v1.0
-// (https://dualmark.dev/docs/spec/overview), on top of RFC 9110 §12.5.1.
+// (https://useagentside.com/docs), on top of RFC 9110 §12.5.1.
 //
 // This module MUST stay import-free: the build transpiles it on its own into
 // the Vercel edge middleware that negotiates prerendered pages.
@@ -7,7 +7,7 @@
 export const AEO_VERSION = "1.0";
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 
-// AI Agent Registry v1.0 (https://dualmark.dev/docs/spec/ai-bot-detection),
+// AI Agent Registry v1.0 (https://useagentside.com/docs),
 // matched as case-insensitive substrings of the User-Agent.
 export const AI_AGENT_PATTERNS = [
   "GPTBot",

@@ -718,7 +718,7 @@ export const ContactForm = ({
         </Field>
 
         <div className="flex items-center justify-between gap-4">
-          <Button type="submit" disabled={isAutofilling}>
+          <Button type="submit" variant="primary" disabled={isAutofilling}>
             <Send aria-hidden="true" />
             Send message
           </Button>

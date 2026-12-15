@@ -1,0 +1,64 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
+import { getCollection } from "astro:content";
+
+import AsciiDivider from "@/components/ascii-divider.astro";
+import SkillDetail from "@/components/skills/skill-detail.astro";
+import SkillProject from "@/components/skills/skill-project.astro";
+import BaseLayout from "@/layouts/base-layout.astro";
+import { groupSkills, metaDescription, sortSkills } from "@/lib/skills";
+
+// A project's skill index renders at /skills/<project> and its skills at
+// /skills/<project>/<skill>; the labs repo is the "labs" project.
+export const getStaticPaths = (async () => {
+  const skills = sortSkills(await getCollection("skills"));
+
+  return [
+    ...groupSkills(skills).map((group) => ({
+      params: { slug: group.project },
+      props: { group, kind: "project" as const },
+    })),
+    ...skills.map((skill, index) => ({
+      params: { slug: skill.id },
+      props: {
+        kind: "skill" as const,
+        next: skills[index + 1],
+        previous: index > 0 ? skills[index - 1] : undefined,
+        skill,
+      },
+    })),
+  ];
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const props = Astro.props as Props;
+const seo =
+  props.kind === "skill"
+    ? {
+        description: props.skill.data.description,
+        title: `${props.skill.data.name} Skill`,
+      }
+    : {
+        description: `Agent skills for ${props.group.project}: ${props.group.skills
+          .map((skill) => skill.data.name)
+          .join(", ")}.`,
+        title: `${props.group.project} Skills`,
+      };
+---
+
+<BaseLayout title={seo.title} description={metaDescription(seo.description)}>
+  <AsciiDivider />
+
+  {
+    props.kind === "skill" ? (
+      <SkillDetail
+        skill={props.skill}
+        previous={props.previous}
+        next={props.next}
+      />
+    ) : (
+      <SkillProject group={props.group} />
+    )
+  }
+</BaseLayout>

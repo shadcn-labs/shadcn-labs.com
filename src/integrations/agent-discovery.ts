@@ -15,7 +15,7 @@ import {
 import type { TwinManifest } from "../lib/aeo/negotiation";
 
 // Agent-facing HTTP behavior for the Vercel deployment, following the AEO
-// Spec v1.0 (https://dualmark.dev/docs/spec/overview) without its runtime:
+// Spec v1.0 (https://useagentside.com/docs) without its runtime:
 //
 // - every indexable page gets a Markdown twin at `<path>.md`
 // - Markdown responses carry X-Markdown-Tokens, X-Robots-Tag: noindex,

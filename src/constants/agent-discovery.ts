@@ -55,6 +55,12 @@ export const AGENT_PAGES: AgentPage[] = [
     twin: "live",
   },
   {
+    label: "Skills",
+    path: ROUTES.SKILLS,
+    summary: "Installable skills for AI coding agents.",
+    twin: "html",
+  },
+  {
     label: "Sponsors",
     path: ROUTES.SPONSORS,
     summary: "Sponsorship stats and tiers.",

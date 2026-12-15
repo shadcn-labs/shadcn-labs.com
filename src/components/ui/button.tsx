@@ -27,7 +27,7 @@ const buttonVariants = cva(
       },
       variant: {
         default:
-          "primary-gradient hover:text-primary-foreground border-0! bg-clip-border! hover:brightness-105",
+          "bg-foreground text-background hover:bg-foreground/90 hover:text-background",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         ghost:
@@ -35,6 +35,8 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        primary:
+          "primary-gradient hover:text-primary-foreground border-0! bg-clip-border! hover:brightness-105",
         secondary:
           "bg-secondary text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground hover:bg-secondary/80",
       },

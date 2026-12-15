@@ -105,7 +105,10 @@ export const NotFoundHero = ({ logins, snapshotAt }: NotFoundHeroProps) => {
         </h2>
         <p className="text-foreground">This page could not be found.</p>
         <a
-          className={cn(buttonVariants({ size: "lg" }), "px-4")}
+          className={cn(
+            buttonVariants({ size: "lg", variant: "primary" }),
+            "px-4"
+          )}
           href={ROUTES.HOME}
         >
           Go home
