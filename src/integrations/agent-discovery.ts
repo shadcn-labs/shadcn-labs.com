@@ -55,7 +55,6 @@ export interface VercelOutputConfig {
 
 const CONTENT_TYPES: [suffix: string, contentType: string][] = [
   [".md", "text/markdown; charset=utf-8"],
-  [".tar.gz", "application/gzip"],
   [".txt", "text/plain; charset=utf-8"],
 ];
 
@@ -83,7 +82,7 @@ export const addDiscoveryHeaders = (
     {
       continue: true,
       headers: { "Access-Control-Allow-Origin": "*" },
-      src: `^(?:${escapeRegExp(AGENT_PATHS.AI_CATALOG)}|${escapeRegExp(AGENT_PATHS.AGENT_SKILLS)}/.*)$`,
+      src: `^${escapeRegExp(AGENT_PATHS.AI_CATALOG)}$`,
     },
     {
       continue: true,

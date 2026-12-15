@@ -1,11 +1,22 @@
+import { toMarkdownPath } from "@usenotra/agentside";
+
 import { SITE } from "@/constants/site";
-import type { AgentSkill } from "@/lib/agent-skills";
 
 // AI Catalog data model v0.9 (https://ai-catalog.io/), served for ARD at
-// `/.well-known/ai-catalog.json`.
+// `/.well-known/ai-catalog.json`. Entries point at each skill page's
+// Markdown twin; skills are installed with `npx skills add shadcn-labs/skills`.
 export const AI_CATALOG_SPEC_VERSION = "0.9";
 // Publisher segment of `urn:air:{publisher}:{name}:{kind}` identifiers.
 const PUBLISHER_DOMAIN = "shadcn-labs.com";
+
+export interface CatalogSkill {
+  description: string;
+  /** Directory under the skills repo, used to look up representative queries. */
+  dir: string;
+  name: string;
+  /** HTML path of the skill page, e.g. `/skills/labs/icon-set-audit`. */
+  path: string;
+}
 
 // Search phrases registries embed to match user intent to each skill. Skills
 // added upstream without an entry here are still listed, just without them.
@@ -42,21 +53,17 @@ const REPRESENTATIVE_QUERIES: Record<string, string[]> = {
   ],
 };
 
-export const buildAiCatalog = (origin: URL, skills: AgentSkill[]) => ({
+export const buildAiCatalog = (origin: URL, skills: CatalogSkill[]) => ({
   entries: skills.map((skill) => ({
     description: skill.description,
-    digest: skill.digest,
     displayName: skill.name,
     identifier: `urn:air:${PUBLISHER_DOMAIN}:${skill.name}:skill`,
-    ...(REPRESENTATIVE_QUERIES[skill.name] && {
-      representativeQueries: REPRESENTATIVE_QUERIES[skill.name],
+    ...(REPRESENTATIVE_QUERIES[skill.dir] && {
+      representativeQueries: REPRESENTATIVE_QUERIES[skill.dir],
     }),
     tags: ["agent-skill", "shadcn-labs"],
-    type:
-      skill.type === "archive"
-        ? "application/agent-skills+gzip"
-        : "application/agent-skills+md",
-    url: new URL(skill.url, origin).href,
+    type: "application/agent-skills+md",
+    url: new URL(toMarkdownPath(skill.path), origin).href,
   })),
   host: {
     displayName: SITE.NAME,

@@ -6,7 +6,6 @@ import { PROJECTS } from "@/constants/projects";
 import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
 import { SOCIALS } from "@/constants/social";
-import { SKILLS_REPO } from "@/lib/agent-skills";
 import type { Contributor, IssuesSnapshot } from "@/lib/github";
 
 // Agent-facing representations of the site. Every list is derived from the
@@ -121,7 +120,7 @@ Do not use ${SITE.NAME} for the core shadcn/ui components themselves (button, di
 ## How to use Shadcn Labs
 
 - Components: each registry's docs give the exact \`npx shadcn@latest add <item>\` command. Follow the project link above, then install with the shadcn CLI.
-- Agent skills: run \`npx skills add ${SKILLS_REPO}\`, or fetch artifacts and SHA-256 digests from ${new URL(AGENT_PATHS.AGENT_SKILLS_INDEX, origin).href}.
+- Agent skills: run \`npx skills add shadcn-labs/skills\`, or browse the catalog at ${new URL(ROUTES.SKILLS, origin).href}.
 - Markdown: request any page below with \`Accept: text/markdown\`, or append \`.md\` to its path (the homepage is ${new URL(AGENT_PATHS.HOME_MARKDOWN, origin).href}).
 - There is no hosted API. For anything else, email ${LINKS.EMAIL} or open an issue in the project's GitHub repository.
 
@@ -139,7 +138,6 @@ ${pageLines(origin)}
 ## Optional
 
 - [GitHub organization](${LINKS.GITHUB}): Source code for every project.
-- [Agent skills index](${new URL(AGENT_PATHS.AGENT_SKILLS_INDEX, origin).href}): Agent Skills Discovery v0.2.0 index.
 - [AI catalog](${new URL(AGENT_PATHS.AI_CATALOG, origin).href}): Agentic Resource Discovery manifest.
 - [Markdown sitemap](${new URL(AGENT_PATHS.SITEMAP_MARKDOWN, origin).href}): Every page's Markdown version.
 - [Sitemap](${new URL(AGENT_PATHS.SITEMAP, origin).href}): Every indexable page.
