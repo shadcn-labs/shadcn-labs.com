@@ -1,5 +1,3 @@
-import { toMarkdownPath } from "@usenotra/agentside";
-
 import { SITE } from "@/constants/site";
 
 // https://ai-catalog.io/
@@ -56,7 +54,7 @@ export const buildAiCatalog = (origin: URL, skills: CatalogSkill[]) => ({
     }),
     tags: ["agent-skill", "shadcn-labs"],
     type: "application/agent-skills+md",
-    url: new URL(toMarkdownPath(skill.path), origin).href,
+    url: new URL(`${skill.path}/SKILL.md`, origin).href,
   })),
   host: {
     displayName: SITE.NAME,

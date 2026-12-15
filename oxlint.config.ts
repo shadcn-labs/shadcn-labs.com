@@ -12,4 +12,11 @@ export default defineConfig({
     "src/components/elastic-slider.tsx",
     "src/hooks/use-controllable-state.tsx",
   ],
+  overrides: [
+    {
+      // Agent Skills name the file SKILL.md.
+      files: ["src/pages/skills/*/SKILL.md.ts"],
+      rules: { "unicorn/filename-case": "off" },
+    },
+  ],
 });

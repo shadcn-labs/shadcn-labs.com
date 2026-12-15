@@ -44,11 +44,14 @@ const escapeRegExp = (value: string) =>
   value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
 // Case-insensitive: each letter becomes `[xX]`.
-const ACCEPTS_PAGE =
-  String.raw`.*(text/(html|(x-)?markdown|\*)|\*/\*).*`.replaceAll(
-    /[a-z]/gu,
-    (c) => `[${c}${c.toUpperCase()}]`
-  );
+const PAGE_RANGE = String.raw`(text/(html|(x-)?markdown|\*)|\*/\*)`.replaceAll(
+  /[a-z]/gu,
+  (c) => `[${c}${c.toUpperCase()}]`
+);
+// A non-q parameter, or a q above zero.
+const RANGE_PARAM = String.raw`\s*;\s*([^;,qQ\s][^;,]*|[qQ]\s*[^\s=;,][^;,]*|[qQ]\s*=\s*(0*\.\d*[1-9]\d*|0*[1-9][\d.]*))`;
+// An Accept header with a media range for HTML or Markdown that is not q=0.
+const ACCEPTS_PAGE = String.raw`^(.*,)?\s*${PAGE_RANGE}(${RANGE_PARAM})*\s*(,.*)?$`;
 
 const MAX_CONDITION_LENGTH = 4096;
 const ALTERNATION_PREFIX = ".*(?:";
