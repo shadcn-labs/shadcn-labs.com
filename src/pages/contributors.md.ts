@@ -1,0 +1,26 @@
+import type { APIRoute } from "astro";
+
+import { buildContributorsMarkdown } from "@/lib/agent-markdown";
+import {
+  CONTRIBUTORS_CACHE_TTL_SECONDS,
+  FAILURE_CACHE_TTL_SECONDS,
+  getContributors,
+} from "@/lib/github";
+import { markdownHeaders } from "@/lib/markdown-response";
+
+export const prerender = false;
+
+export const GET: APIRoute = async () => {
+  const contributors = await getContributors();
+  const body = buildContributorsMarkdown(contributors);
+  return new Response(body, {
+    headers: {
+      ...markdownHeaders(body),
+      "CDN-Cache-Control":
+        contributors === null
+          ? `public, s-maxage=${FAILURE_CACHE_TTL_SECONDS}`
+          : `public, s-maxage=${CONTRIBUTORS_CACHE_TTL_SECONDS}, stale-while-revalidate=${CONTRIBUTORS_CACHE_TTL_SECONDS}`,
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  });
+};
