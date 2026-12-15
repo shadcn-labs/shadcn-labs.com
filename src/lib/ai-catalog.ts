@@ -1,4 +1,5 @@
 import { SITE } from "@/constants/site";
+import { skillRawBase } from "@/lib/skills";
 
 // https://ai-catalog.io/
 const AI_CATALOG_SPEC_VERSION = "0.9";
@@ -8,7 +9,7 @@ export interface CatalogSkill {
   description: string;
   dir: string;
   name: string;
-  path: string;
+  repo: string;
 }
 
 const REPRESENTATIVE_QUERIES: Record<string, string[]> = {
@@ -54,7 +55,7 @@ export const buildAiCatalog = (origin: URL, skills: CatalogSkill[]) => ({
     }),
     tags: ["agent-skill", "shadcn-labs"],
     type: "application/agent-skills+md",
-    url: new URL(`${skill.path}/SKILL.md`, origin).href,
+    url: new URL("SKILL.md", skillRawBase(skill)).href,
   })),
   host: {
     displayName: SITE.NAME,

@@ -24,9 +24,7 @@ interface VercelRoute {
   handle?: string;
   has?: HeaderCondition[];
   headers?: Record<string, string>;
-  missing?: HeaderCondition[];
   src?: string;
-  status?: number;
 }
 
 interface VercelOutputConfig {
@@ -42,16 +40,6 @@ const CONTENT_TYPES: [suffix: string, contentType: string][] = [
 
 const escapeRegExp = (value: string) =>
   value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
-
-// Case-insensitive: each letter becomes `[xX]`.
-const PAGE_RANGE = String.raw`(text/(html|(x-)?markdown|\*)|\*/\*)`.replaceAll(
-  /[a-z]/gu,
-  (c) => `[${c}${c.toUpperCase()}]`
-);
-// A non-q parameter, or a q above zero.
-const RANGE_PARAM = String.raw`\s*;\s*([^;,qQ\s][^;,]*|[qQ]\s*[^\s=;,][^;,]*|[qQ]\s*=\s*(0*\.\d*[1-9]\d*|0*[1-9][\d.]*))`;
-// An Accept header with a media range for HTML or Markdown that is not q=0.
-const ACCEPTS_PAGE = String.raw`^(.*,)?\s*${PAGE_RANGE}(${RANGE_PARAM})*\s*(,.*)?$`;
 
 const MAX_CONDITION_LENGTH = 4096;
 const ALTERNATION_PREFIX = ".*(?:";
@@ -130,8 +118,7 @@ const splitLongConditions = (route: VercelRoute): VercelRoute[] => {
 
 const addDiscoveryRoutes = (
   config: VercelOutputConfig,
-  staticFiles: string[],
-  pagePaths: string[]
+  staticFiles: string[]
 ): VercelOutputConfig => {
   const routes = (config.routes ?? []).flatMap(splitLongConditions);
   const filesystem = routes.findIndex((route) => route.handle === "filesystem");
@@ -153,15 +140,6 @@ const addDiscoveryRoutes = (
       src: `^${escapeRegExp(AGENT_PATHS.LLMS_TXT)}$`,
     }
   );
-
-  // Pages with an Accept header that rules out both HTML and Markdown get 406.
-  routes.unshift({
-    has: [{ key: "accept", type: "header" }],
-    headers: { Vary: "Accept, User-Agent" },
-    missing: [{ key: "accept", type: "header", value: ACCEPTS_PAGE }],
-    src: `^(?:${pagePaths.map(escapeRegExp).join("|")})/?$`,
-    status: 406,
-  });
 
   const overrides = { ...config.overrides };
   for (const file of staticFiles) {
@@ -195,17 +173,16 @@ export const agentDiscovery = (): AstroIntegration => {
         });
         logger.info(`Wrote ${pages.length} Markdown twins.`);
 
-        const pagePaths = [
-          ...new Set([
-            ...AGENT_PAGES.map((page) => page.path),
-            ...pages.map((page) => page.path),
-          ]),
-        ];
         const outputDir = new URL(".vercel/output/", root);
         await applyVercelBuildOutput({
           llms: true,
           outputDir: fileURLToPath(outputDir),
-          paths: pagePaths,
+          paths: [
+            ...new Set([
+              ...AGENT_PAGES.map((page) => page.path),
+              ...pages.map((page) => page.path),
+            ]),
+          ],
           siteUrl: site.href,
         });
 
@@ -217,7 +194,7 @@ export const agentDiscovery = (): AstroIntegration => {
         const staticFiles = files.map((file) => file.replaceAll("\\", "/"));
         await writeFile(
           configUrl,
-          `${JSON.stringify(addDiscoveryRoutes(config, staticFiles, pagePaths), null, 2)}\n`
+          `${JSON.stringify(addDiscoveryRoutes(config, staticFiles), null, 2)}\n`
         );
         logger.info("Added agent discovery and negotiation routes.");
       },

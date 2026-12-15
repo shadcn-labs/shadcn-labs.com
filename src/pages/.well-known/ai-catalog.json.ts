@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 
 import { FALLBACK_SITE_ORIGIN } from "@/constants/site";
 import { buildAiCatalog } from "@/lib/ai-catalog";
-import { skillHref } from "@/lib/skills";
 
 export const prerender = true;
 
@@ -17,7 +16,7 @@ export const GET: APIRoute = async ({ site }) => {
         description: skill.data.description,
         dir: skill.data.dir,
         name: skill.data.name,
-        path: skillHref(skill.id),
+        repo: skill.data.repo,
       }))
     )
   );
