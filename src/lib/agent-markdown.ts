@@ -1,10 +1,11 @@
+import { toMarkdownPath } from "@usenotra/agentside";
+
 import { AGENT_PAGES, AGENT_PATHS } from "@/constants/agent-discovery";
 import { LINKS } from "@/constants/links";
 import { PROJECTS } from "@/constants/projects";
 import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
 import { SOCIALS } from "@/constants/social";
-import { markdownTwinPath } from "@/lib/aeo/negotiation";
 import { SKILLS_REPO } from "@/lib/agent-skills";
 import type { Contributor, IssuesSnapshot } from "@/lib/github";
 
@@ -18,30 +19,6 @@ const pageLines = (origin: URL) =>
         `- [${page.label}](${new URL(page.path, origin).href}): ${page.summary}`
     )
     .join("\n");
-
-/** Markdown twin of the homepage. */
-export const buildHomeMarkdown = (origin: URL) => `# ${SITE.NAME}
-
-> ${SITE.DESCRIPTION.LONG}
-
-## Projects
-
-${PROJECTS.map(
-  (project) => `- [${project.name}](${project.url}): ${project.description}`
-).join("\n")}
-
-Want to contribute? [Browse open issues](${new URL(ROUTES.ISSUES, origin).href}).
-
-## Sponsor us
-
-Sponsor the entire ecosystem and get your brand in front of developers across all our projects, docs, READMEs, and community, all through a single sponsorship. [See stats and tiers](${new URL(ROUTES.SPONSORS, origin).href}).
-
-## More
-
-${pageLines(origin)}
-- [Agent guide (llms.txt)](${new URL(AGENT_PATHS.LLMS_TXT, origin).href})
-- [Sitemap](${new URL(AGENT_PATHS.SITEMAP, origin).href})
-`;
 
 /** Markdown twin of /contact (the HTML page is rendered on demand). */
 export const buildContactMarkdown = (origin: URL) => `# Contact
@@ -121,7 +98,7 @@ Markdown versions of every ${SITE.NAME} page.
 
 ${AGENT_PAGES.map(
   (page) =>
-    `- [${page.label}](${new URL(markdownTwinPath(page.path), origin).href}): ${page.summary}`
+    `- [${page.label}](${new URL(toMarkdownPath(page.path), origin).href}): ${page.summary}`
 ).join("\n")}
 `;
 
@@ -166,14 +143,4 @@ ${pageLines(origin)}
 - [AI catalog](${new URL(AGENT_PATHS.AI_CATALOG, origin).href}): Agentic Resource Discovery manifest.
 - [Markdown sitemap](${new URL(AGENT_PATHS.SITEMAP_MARKDOWN, origin).href}): Every page's Markdown version.
 - [Sitemap](${new URL(AGENT_PATHS.SITEMAP, origin).href}): Every indexable page.
-`;
-
-/** Body of the 404 response for Markdown requests. */
-export const buildNotFoundMarkdown = (origin: URL) => `# 404: Page not found
-
-The requested URL does not exist on ${SITE.NAME}. Check the path, or start from one of these:
-
-- [Home (Markdown)](${new URL(AGENT_PATHS.HOME_MARKDOWN, origin).href}): Every ${SITE.NAME} project.
-- [Markdown sitemap](${new URL(AGENT_PATHS.SITEMAP_MARKDOWN, origin).href}): Every page as Markdown.
-- [llms.txt](${new URL(AGENT_PATHS.LLMS_TXT, origin).href}): Agent guide to this site.
 `;

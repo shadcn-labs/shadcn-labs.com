@@ -1,33 +1,18 @@
+import { toMarkdownPath } from "@usenotra/agentside";
 import { describe, expect, it } from "vitest";
 
 import { AGENT_PAGES } from "@/constants/agent-discovery";
 import { LINKS } from "@/constants/links";
 import { PROJECTS } from "@/constants/projects";
-import { markdownTwinPath } from "@/lib/aeo/negotiation";
 import {
   buildContactMarkdown,
   buildContributorsMarkdown,
-  buildHomeMarkdown,
   buildIssuesMarkdown,
   buildLlmsTxt,
-  buildNotFoundMarkdown,
   buildSitemapMarkdown,
 } from "@/lib/agent-markdown";
 
 const origin = new URL("https://www.shadcn-labs.com");
-
-describe("buildHomeMarkdown", () => {
-  it("lists every project shown on the homepage", () => {
-    const markdown = buildHomeMarkdown(origin);
-
-    expect(markdown.startsWith("# Shadcn Labs\n")).toBe(true);
-    for (const project of PROJECTS) {
-      expect(markdown).toContain(
-        `- [${project.name}](${project.url}): ${project.description}`
-      );
-    }
-  });
-});
 
 describe("buildLlmsTxt", () => {
   const llms = buildLlmsTxt(origin);
@@ -62,23 +47,13 @@ describe("buildLlmsTxt", () => {
   });
 });
 
-describe("buildNotFoundMarkdown", () => {
-  it("explains the error and links to recovery resources", () => {
-    const markdown = buildNotFoundMarkdown(origin);
-
-    expect(markdown.length).toBeGreaterThanOrEqual(20);
-    expect(markdown).toContain("https://www.shadcn-labs.com/llms.txt");
-    expect(markdown).toContain("https://www.shadcn-labs.com/sitemap.md");
-  });
-});
-
 describe("buildSitemapMarkdown", () => {
   it("links every page's Markdown twin", () => {
     const markdown = buildSitemapMarkdown(origin);
 
     for (const page of AGENT_PAGES) {
       expect(markdown).toContain(
-        `[${page.label}](https://www.shadcn-labs.com${markdownTwinPath(page.path)})`
+        `[${page.label}](https://www.shadcn-labs.com${toMarkdownPath(page.path)})`
       );
     }
   });
