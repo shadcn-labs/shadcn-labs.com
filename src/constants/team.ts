@@ -54,9 +54,4 @@ export const TEAM = [
     name: "Rachit Thakur",
     url: "https://www.rachitdesign.xyz/",
   },
-  {
-    description: "Creator and Maintainer of Evil Buttons",
-    name: "Jay Sharma",
-    url: "https://www.radiumcoders.com/",
-  },
 ];

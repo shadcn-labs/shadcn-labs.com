@@ -133,13 +133,6 @@ export const PROJECTS = [
     url: "https://transition-kit.space/",
   },
   {
-    category: "registries" as ProjectCategory,
-    description:
-      "animated button components for React, built on Motion, with an evil touch",
-    name: "Evil Buttons",
-    url: "https://www.evilbuttons.com/",
-  },
-  {
     category: "ports" as ProjectCategory,
     description: "shadcn/ui port for Remix 3",
     isNew: true,

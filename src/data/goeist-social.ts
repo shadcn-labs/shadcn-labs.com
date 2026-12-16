@@ -219,13 +219,6 @@ export const TESTIMONIALS: Testimonial[] = [
     url: "https://x.com/sadmann17/status/2120966990726943020",
   },
   {
-    handle: "radiumcoders",
-    name: "Jay",
-    quote: "damn this is crazyyyy 🤯🤯🤯",
-    role: "Design Engineer, Breeze UI",
-    url: "https://x.com/radiumcoders/status/2126006148793094452",
-  },
-  {
     handle: "SatyamVyas04",
     name: "savy",
     quote: "Lovely 🤌",
