@@ -37,6 +37,7 @@
 | [pinui](https://www.pinui.xyz) | Animated React components rebuilt from Pinterest designs, built on Motion | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/pin-ui.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/pin-ui) |
 | [transition-kit](https://transition-kit.space) | UI transition components for React, built on the View Transitions API | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/transition-kit.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/transition-kit) |
 | [shadcn-remix](https://www.shadcn-remix.com) | shadcn/ui port for Remix 3 | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/shadcn-remix.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/shadcn-remix) |
+| [shadcn-effect](https://shadcn-effect.com) | shadcn/ui port for Effect UI | [![GitHub Stars](https://www.shieldcn.dev/github/stars/shadcn-labs/shadcn-effect.svg?variant=branded&size=xs)](https://github.com/shadcn-labs/shadcn-effect) |
 
 ## Sponsors
 

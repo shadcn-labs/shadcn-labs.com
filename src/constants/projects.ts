@@ -135,8 +135,14 @@ export const PROJECTS = [
   {
     category: "ports" as ProjectCategory,
     description: "shadcn/ui port for Remix 3",
-    isNew: true,
     name: "shadcn-remix",
     url: "https://www.shadcn-remix.com/",
+  },
+  {
+    category: "ports" as ProjectCategory,
+    description: "shadcn/ui port for Effect UI",
+    isNew: true,
+    name: "shadcn-effect",
+    url: "https://shadcn-effect.com",
   },
 ];
