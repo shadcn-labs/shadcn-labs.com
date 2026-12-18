@@ -1,6 +1,5 @@
 import { XIcon } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogosSwap } from "@/components/ui/logos-swap";
 import { Marquee, MarqueeContent, MarqueeItem } from "@/components/ui/marquee";
 import {
   Testimonial,
@@ -9,48 +8,9 @@ import {
   TestimonialAuthorTagline,
   TestimonialQuote,
 } from "@/components/ui/testimonial";
-import { avatarFor, COMPANIES, TESTIMONIALS } from "@/data/goeist-social";
-import type {
-  Company,
-  Testimonial as TestimonialData,
-} from "@/data/goeist-social";
+import { avatarFor, TESTIMONIALS } from "@/data/goeist-social";
+import type { Testimonial as TestimonialData } from "@/data/goeist-social";
 import { cn } from "@/lib/utils";
-
-const CompanyLogo = ({ company }: { company: Company }) => (
-  <a
-    href={company.url}
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label={company.name}
-    className="text-foreground/70 hover:text-foreground flex h-6 items-center gap-2 grayscale transition-colors"
-  >
-    <span
-      className={
-        company.kind === "wordmark"
-          ? "flex h-5 items-center [&>svg]:h-full [&>svg]:w-auto"
-          : "flex size-5 shrink-0 items-center [&>svg]:size-full"
-      }
-      // oxlint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: company.svg }}
-    />
-    {company.kind === "mark" && (
-      <span className="font-medium tracking-tight whitespace-nowrap">
-        {company.name}
-      </span>
-    )}
-  </a>
-);
-
-export const LovedByLogos = () => (
-  <LogosSwap
-    columnCount={8}
-    className="w-full gap-x-4 gap-y-6 [--column-count:2] sm:[--column-count:3] lg:[--column-count:8]"
-  >
-    {COMPANIES.map((company) => (
-      <CompanyLogo key={company.name} company={company} />
-    ))}
-  </LogosSwap>
-);
 
 const initialsFor = (name: string) =>
   name
