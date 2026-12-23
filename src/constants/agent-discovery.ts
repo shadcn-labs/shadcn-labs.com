@@ -4,6 +4,7 @@ export const AGENT_PATHS = {
   AI_CATALOG: "/.well-known/ai-catalog.json",
   HOME_MARKDOWN: "/index.md",
   LLMS_TXT: "/llms.txt",
+  NOT_FOUND_MARKDOWN: "/404.md",
   SITEMAP: "/sitemap.xml",
   SITEMAP_MARKDOWN: "/sitemap.md",
 } as const;
@@ -21,6 +22,12 @@ export const AGENT_PAGES: AgentPage[] = [
     label: "Home",
     path: ROUTES.HOME,
     summary: "Project directory and sponsorship.",
+    twin: "html",
+  },
+  {
+    label: "API and CLI docs",
+    path: ROUTES.DOCS,
+    summary: "Registry JSON endpoints, install commands, and project docs.",
     twin: "html",
   },
   {

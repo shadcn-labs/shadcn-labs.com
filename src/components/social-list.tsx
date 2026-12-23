@@ -8,7 +8,6 @@ import {
   ThreadsIcon,
   XIcon,
 } from "@/components/icons";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -62,11 +61,7 @@ export const SocialList = ({ items, className }: SocialListProps) => (
                     target="_blank"
                     rel="noreferrer"
                     aria-label={item.name}
-                    className={buttonVariants({
-                      className: "text-muted-foreground",
-                      size: "icon-sm",
-                      variant: "ghost",
-                    })}
+                    className="social-link"
                   />
                 }
               >

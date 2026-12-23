@@ -3,6 +3,7 @@ export const ROUTES = {
   BRAND: "/brand",
   CONTACT: "/contact",
   CONTRIBUTORS: "/contributors",
+  DOCS: "/docs",
   FONT: "/font",
   HOME: "/",
   ISSUES: "/issues",

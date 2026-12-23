@@ -8,6 +8,7 @@ import {
 import type { AstroIntegration } from "astro";
 
 import { AGENT_PAGES, AGENT_PATHS } from "../constants/agent-discovery";
+import { MARKDOWN_CONTENT_TYPE } from "../lib/markdown-response";
 
 const HAND_WRITTEN_TWINS = AGENT_PAGES.filter(
   (page) => page.twin !== "html"
@@ -22,9 +23,12 @@ interface HeaderCondition {
 interface VercelRoute {
   continue?: boolean;
   handle?: string;
+  dest?: string;
   has?: HeaderCondition[];
   headers?: Record<string, string>;
+  missing?: HeaderCondition[];
   src?: string;
+  status?: number;
 }
 
 interface VercelOutputConfig {
@@ -34,7 +38,7 @@ interface VercelOutputConfig {
 }
 
 const CONTENT_TYPES: [suffix: string, contentType: string][] = [
-  [".md", "text/markdown; charset=utf-8"],
+  [".md", MARKDOWN_CONTENT_TYPE],
   [".txt", "text/plain; charset=utf-8"],
 ];
 
@@ -116,11 +120,44 @@ const splitLongConditions = (route: VercelRoute): VercelRoute[] => {
   }));
 };
 
+const HOME_SRC = "^/$";
+
+// Astro's catch-all serves 404.html to every client. Agents get 404.md under the
+// same conditions that give them the homepage's Markdown.
+const negotiateNotFound = (routes: VercelRoute[]): VercelRoute[] => {
+  const conditions = routes.filter(
+    (route) =>
+      route.src === HOME_SRC && route.dest === AGENT_PATHS.HOME_MARKDOWN
+  );
+  const catchAll = routes.findIndex(
+    (route) => route.status === 404 && route.dest === "/404.html"
+  );
+  if (conditions.length === 0 || catchAll === -1) {
+    throw new Error("Vercel output config has no 404 or Markdown routes.");
+  }
+  const notFound = routes[catchAll];
+  const headers = { ...notFound.headers, Vary: "Accept, User-Agent" };
+  return routes.toSpliced(
+    catchAll,
+    1,
+    ...conditions.map(({ has, missing }) => ({
+      ...notFound,
+      dest: AGENT_PATHS.NOT_FOUND_MARKDOWN,
+      has,
+      headers: { ...headers, "Content-Type": MARKDOWN_CONTENT_TYPE },
+      ...(missing && { missing }),
+    })),
+    { ...notFound, headers }
+  );
+};
+
 const addDiscoveryRoutes = (
   config: VercelOutputConfig,
   staticFiles: string[]
 ): VercelOutputConfig => {
-  const routes = (config.routes ?? []).flatMap(splitLongConditions);
+  const routes = negotiateNotFound(
+    (config.routes ?? []).flatMap(splitLongConditions)
+  );
   const filesystem = routes.findIndex((route) => route.handle === "filesystem");
   if (filesystem === -1) {
     throw new Error("Vercel output config has no filesystem handle.");
@@ -138,6 +175,11 @@ const addDiscoveryRoutes = (
       continue: true,
       headers: { "X-Robots-Tag": "noindex" },
       src: `^${escapeRegExp(AGENT_PATHS.LLMS_TXT)}$`,
+    },
+    {
+      continue: true,
+      headers: { "X-Robots-Tag": "noindex" },
+      src: `^${escapeRegExp(AGENT_PATHS.NOT_FOUND_MARKDOWN)}$`,
     }
   );
 

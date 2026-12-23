@@ -1,0 +1,97 @@
+---
+import AsciiDivider from "@/components/ascii-divider.astro";
+import { AGENT_PATHS } from "@/constants/agent-discovery";
+import { PROJECTS } from "@/constants/projects";
+import { ROUTES } from "@/constants/routes";
+import BaseLayout from "@/layouts/base-layout.astro";
+
+const projects = PROJECTS.filter((project) => !project.route);
+---
+
+<BaseLayout
+  title="API and CLI Docs"
+  description="Shadcn Labs developer docs: registry JSON endpoints, shadcn CLI install commands, agent skills, and docs for every project."
+>
+  <AsciiDivider />
+
+  <section
+    id="docs"
+    class="view-container [&_pre]:bg-muted [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:px-3 [&_pre]:py-2 [&_pre]:font-mono [&_pre]:text-sm [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5"
+  >
+    <h2>
+      <a href="#docs" class="view-container-title"
+        >Shadcn Labs API and CLI docs</a
+      >
+    </h2>
+    <p>
+      Shadcn Labs has no hosted API, SDK, or MCP server of its own. Each registry
+      serves its components as static JSON, which you install with the shadcn CLI.
+      No API key is needed.
+    </p>
+
+    <h3>Install a component</h3>
+    <p>
+      Pass an item's JSON URL to the CLI. Item names are in the
+      registry's <code class="font-mono">registry.json</code>.
+    </p>
+    <pre><code>npx shadcn@latest add https://ogimagecn.com/r/avatar.json</code></pre>
+
+    <h3>Install agent skills</h3>
+    <pre><code>npx skills add shadcn-labs/skills</code></pre>
+    <p>
+      Browse them on the <a class="link-underline" href={ROUTES.SKILLS}
+        >skills page</a
+      >.
+    </p>
+
+    <h3>Project docs and registry endpoints</h3>
+    <ul>
+      {
+        projects.map((project) => (
+          <li>
+            <a
+              class="link-underline"
+              href={project.docs ?? project.url}
+              target="_blank"
+            >
+              {project.name}
+              {project.docs ? " docs" : ""}
+            </a>
+            {project.registry && (
+              <>
+                {" · "}
+                <a
+                  class="link-underline"
+                  href={project.registry}
+                  target="_blank"
+                >
+                  {project.name} registry.json
+                </a>
+              </>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+
+    <h3>Machine-readable files</h3>
+    <ul>
+      <li>
+        <a class="link-underline" href={AGENT_PATHS.LLMS_TXT}>llms.txt</a>
+      </li>
+      <li>
+        <a class="link-underline" href={AGENT_PATHS.AI_CATALOG}>AI catalog</a>
+      </li>
+      <li>
+        <a class="link-underline" href={AGENT_PATHS.SITEMAP_MARKDOWN}
+          >Markdown sitemap</a
+        >
+      </li>
+    </ul>
+    <p>
+      Every page is also available as Markdown: add <code
+        class="font-mono">.md</code
+      > to its path, or send <code class="font-mono">Accept: text/markdown</code>.
+    </p>
+  </section>
+</BaseLayout>

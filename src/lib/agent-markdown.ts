@@ -84,6 +84,18 @@ ${contributors
 `;
 };
 
+export const buildNotFoundMarkdown = (origin: URL) => `# Page not found
+
+> This page does not exist on ${SITE.NAME}. It may have moved, or the URL may be wrong.
+
+Find the right page here:
+
+- [llms.txt](${new URL(AGENT_PATHS.LLMS_TXT, origin).href}): What ${SITE.NAME} offers and when to use it.
+- [Markdown sitemap](${new URL(AGENT_PATHS.SITEMAP_MARKDOWN, origin).href}): Every page's Markdown version.
+- [API and CLI docs](${new URL(ROUTES.DOCS, origin).href}): Registry endpoints and install commands.
+- [Home](${new URL(ROUTES.HOME, origin).href}): Project directory.
+`;
+
 export const buildSitemapMarkdown = (
   origin: URL,
   skillPages: SkillPage[]
@@ -119,6 +131,7 @@ Do not use ${SITE.NAME} for the core shadcn/ui components themselves (button, di
 - Components: each registry's docs give the exact \`npx shadcn@latest add <item>\` command. Follow the project link above, then install with the shadcn CLI.
 - Agent skills: run \`npx skills add shadcn-labs/skills\`, or browse the catalog at ${new URL(ROUTES.SKILLS, origin).href}.
 - Markdown: request any page below with \`Accept: text/markdown\`, or append \`.md\` to its path (the homepage is ${new URL(AGENT_PATHS.HOME_MARKDOWN, origin).href}).
+- Developer docs: ${new URL(ROUTES.DOCS, origin).href} lists every registry JSON endpoint and project docs site.
 - There is no hosted API. For anything else, email ${LINKS.EMAIL} or open an issue in the project's GitHub repository.
 
 ## Company
