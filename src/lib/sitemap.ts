@@ -4,6 +4,7 @@ import { ROUTES } from "@/constants/routes";
 
 const DATA_SOURCES: Partial<Record<string, string[]>> = {
   [ROUTES.ABOUT]: ["src/constants/team.ts"],
+  [ROUTES.DOCS]: ["src/constants/projects.ts"],
   [ROUTES.FONT]: ["src/data/goeist-font.ts", "src/data/goeist-social.ts"],
   [ROUTES.HOME]: ["src/constants/projects.ts"],
   [ROUTES.PRESS]: ["src/constants/press.ts"],

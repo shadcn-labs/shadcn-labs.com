@@ -12,6 +12,7 @@
     "check": "ultracite check",
     "fix": "ultracite fix",
     "typecheck": "astro check",
+    "test": "node --test \"tests/*.test.ts\"",
     "prepare": "lefthook install"
   },
   "dependencies": {

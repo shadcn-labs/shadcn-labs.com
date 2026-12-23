@@ -36,6 +36,7 @@ export const LogoMark = ({ className, ...props }: ComponentProps<"svg">) => (
   </svg>
 );
 
+// Referenced instead of inlined: it is on every page, and its paths are 18 KB.
 export const LogoType = ({ className, ...props }: ComponentProps<"svg">) => (
   <svg
     viewBox="0 0 551 60"
@@ -44,9 +45,7 @@ export const LogoType = ({ className, ...props }: ComponentProps<"svg">) => (
     className={cn("fill-foreground h-4 w-auto", className)}
     {...props}
   >
-    {LOGO_TYPE_PATHS.map((d) => (
-      <path key={d} d={d} />
-    ))}
+    <use href="/icons/logotype.svg#logotype" />
   </svg>
 );
 
