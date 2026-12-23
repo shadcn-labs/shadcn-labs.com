@@ -169,6 +169,16 @@ html .react-tweet-theme {
   @apply decoration-primary/40 hover:decoration-primary underline decoration-1 underline-offset-3 transition-colors;
 }
 
+/* Repeated rows and icon links, named to keep the page markup small. They match
+   the compact `Item` and the ghost `icon-sm` button. */
+@utility project-row {
+  @apply hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 block w-full rounded-lg border border-transparent px-2 py-1 text-sm transition-colors duration-100 outline-none focus-visible:ring-[3px];
+}
+
+@utility social-link {
+  @apply text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:hover:bg-muted/50 inline-flex size-7 shrink-0 items-center justify-center rounded-[min(var(--radius-md),12px)] border border-transparent bg-clip-padding transition-all outline-none select-none focus-visible:ring-3 active:translate-y-px;
+}
+
 @utility primary-gradient {
   background-image: linear-gradient(
     var(--primary-gradient-from),
