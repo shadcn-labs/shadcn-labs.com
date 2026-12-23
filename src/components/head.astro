@@ -2,7 +2,7 @@
 import { SEO } from "astro-seo";
 import Analytics from "@vercel/analytics/astro";
 import { SITE } from "../constants/site";
-import { SOCIALS } from "../constants/social";
+import { buildOrganizationSchema } from "../lib/structured-data";
 
 // Preload the variable fonts used site-wide to avoid a flash of unstyled text.
 // Imported as URLs so the emitted, content-hashed asset URLs match the
@@ -79,15 +79,7 @@ const pageTitle = isHome ? title : `${title} | ${SITE.NAME}`;
 <script
   is:inline
   type="application/ld+json"
-  set:html={JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: SITE.NAME,
-    url: SITE.URL,
-    logo: `${SITE.URL}/favicon.svg`,
-    description: SITE.DESCRIPTION.SHORT,
-    sameAs: SOCIALS.map((s) => s.url),
-  })}
+  set:html={JSON.stringify(buildOrganizationSchema())}
 />
 
 <Analytics />

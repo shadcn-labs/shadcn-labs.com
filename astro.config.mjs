@@ -6,6 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import typegpu from "unplugin-typegpu/vite";
 
+import { agentDiscovery } from "./src/integrations/agent-discovery.ts";
+
 // https://astro.build/config
 export default defineConfig({
   adapter: vercel({
@@ -33,7 +35,7 @@ export default defineConfig({
       entrypoint: "astro/assets/services/sharp",
     },
   },
-  integrations: [react()],
+  integrations: [react(), agentDiscovery()],
   // Skill pages render remote SKILL.md files; code follows the site theme
   // through the --shiki-light/--shiki-dark variables (skill-detail.astro).
   markdown: {

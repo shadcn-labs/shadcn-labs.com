@@ -62,6 +62,25 @@ export const groupSkills = (skills: SkillEntry[]): SkillGroup[] => {
   return [...groups.values()];
 };
 
+export interface SkillPage {
+  label: string;
+  path: string;
+  summary: string;
+}
+
+export const skillPages = (skills: SkillEntry[]): SkillPage[] => [
+  ...groupSkills(skills).map((group) => ({
+    label: `${group.project} skills`,
+    path: skillHref(group.project),
+    summary: group.skills.map((skill) => skill.data.name).join(", "),
+  })),
+  ...sortSkills(skills).map((skill) => ({
+    label: skill.data.name,
+    path: skillHref(skill.id),
+    summary: skill.data.description,
+  })),
+];
+
 /** Skill descriptions run long; meta descriptions are cut at a word. */
 export const metaDescription = (text: string): string => {
   if (text.length <= META_DESCRIPTION_LENGTH) {
