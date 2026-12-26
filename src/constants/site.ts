@@ -44,7 +44,6 @@ export const UTM_PARAMS = {
 
 export const NAV = [
   { href: ROUTES.HOME, label: "home" },
-  { href: ROUTES.DOCS, label: "docs" },
   { href: ROUTES.ABOUT, label: "about" },
   { href: ROUTES.CONTACT, label: "contact" },
   { href: ROUTES.PRESS, label: "press" },

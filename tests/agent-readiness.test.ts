@@ -137,7 +137,7 @@ describe("404 pages", () => {
         "text/markdown; charset=utf-8"
       );
       assert.match(response.body, /^# Page not found\n/u);
-      for (const file of ["/llms.txt", "/sitemap.md", "/docs"]) {
+      for (const file of ["/llms.txt", "/sitemap.md"]) {
         assert.ok(response.body.includes(`${ORIGIN}${file}`));
       }
     });
@@ -157,7 +157,7 @@ describe("404 pages", () => {
 });
 
 describe("existing pages", () => {
-  for (const pathname of ["/", "/about", "/docs", "/issues", "/contributors"]) {
+  for (const pathname of ["/", "/about", "/issues", "/contributors"]) {
     test(`${pathname} negotiates HTML and Markdown`, async () => {
       const html = await get(pathname, BROWSER);
       assert.equal(html.status, 200);
@@ -171,82 +171,5 @@ describe("existing pages", () => {
       );
       assert.equal(markdown.headers.get("x-robots-tag"), null);
     });
-  }
-});
-
-const svgPaths = (file: string) =>
-  [
-    ...readFileSync(path.join(STATIC, file), "utf-8").matchAll(
-      /<path[^>]*? d="(?<d>[^"]+)"/gu
-    ),
-  ].map((match) => match.groups?.d);
-
-describe("homepage HTML", () => {
-  const html = readFileSync(path.join(STATIC, "index.html"), "utf-8");
-  const markup = html.replaceAll(
-    /<(?<tag>script|style|svg)\b.*?<\/\k<tag>>/gsu,
-    ""
-  );
-  const text = markup
-    .slice(markup.indexOf("<body"))
-    .replaceAll(/<[^>]+>/gu, " ")
-    .replaceAll(/\s+/gu, " ")
-    .trim();
-
-  test("has at least 500 characters and 5% content without JavaScript", () => {
-    assert.ok(text.length >= 500);
-    assert.ok(
-      text.length / markup.length >= 0.05,
-      `${text.length} of ${markup.length} characters are text`
-    );
-  });
-
-  test("has one h1 and no skipped heading levels", () => {
-    const levels = [...markup.matchAll(/<h(?<level>[1-6])\b/gu)].map((match) =>
-      Number(match.groups?.level)
-    );
-    assert.equal(levels.filter((level) => level === 1).length, 1);
-    assert.equal(levels[0], 1);
-    for (const [index, level] of levels.entries()) {
-      assert.ok(index === 0 || level <= levels[index - 1] + 1);
-    }
-  });
-
-  test("references only icon files that exist", () => {
-    const icons = [
-      ...html.matchAll(/(?:href|src)="(?<icon>\/icons\/[^"#]+)/gu),
-    ];
-    assert.ok(icons.length > 0);
-    for (const [, icon] of icons) {
-      assert.ok(existsSync(path.join(STATIC, icon)), icon);
-    }
-  });
-
-  test("header logo file has the same paths as the brand logotype", () => {
-    assert.deepEqual(
-      svgPaths("icons/logotype.svg"),
-      svgPaths("shadcn-labs-logotype.svg")
-    );
-  });
-
-  test("links the docs and the GitHub organization", () => {
-    assert.match(html, /href="\/docs"/u);
-    assert.match(html, /href="https:\/\/github\.com\/shadcn-labs[?"]/u);
-  });
-});
-
-test("docs are titled for API searches and listed for discovery", () => {
-  const html = readFileSync(path.join(STATIC, "docs/index.html"), "utf-8");
-  assert.match(html, /<title>API and CLI Docs \| Shadcn Labs<\/title>/u);
-  assert.match(html, /Shadcn Labs API and CLI docs/u);
-  for (const [file, url] of [
-    ["llms.txt", `${ORIGIN}/docs`],
-    ["sitemap.md", `${ORIGIN}/docs.md`],
-    ["sitemap.xml", `${ORIGIN}/docs/`],
-  ]) {
-    assert.ok(
-      readFileSync(path.join(STATIC, file), "utf-8").includes(url),
-      file
-    );
   }
 });

@@ -3,6 +3,13 @@
 import { useState } from "react";
 
 import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import {
   Select,
   SelectContent,
   SelectGroup,
@@ -92,20 +99,27 @@ export const ProjectList = () => {
           </SelectContent>
         </Select>
       </div>
-      <ul className="-mx-2 flex flex-col gap-1">
+      <ItemGroup className="-mx-2 w-auto gap-1">
         {filteredProjects.map((project) => (
-          <li key={project.name}>
-            <a
-              className="project-row"
-              {...(project.route
-                ? { href: project.route }
-                : {
-                    href: addQueryParams(project.url, UTM_PARAMS),
-                    target: "_blank",
-                  })}
-            >
-              <span className="block w-fit text-base leading-snug">
+          <Item
+            key={project.name}
+            size="compact"
+            render={
+              project.route ? (
+                <a href={project.route} />
+              ) : (
+                <a
+                  target="_blank"
+                  href={addQueryParams(project.url, UTM_PARAMS)}
+                />
+              )
+            }
+          >
+            <ItemContent>
+              <ItemTitle>
                 {project.name}
+                {/* Compact titles are display: block (unclamped), so the gif
+                flows inline; preflight makes images block by default. */}
                 {project.isNew ? (
                   <img
                     src="/new.gif"
@@ -113,14 +127,12 @@ export const ProjectList = () => {
                     className="ml-2 inline h-6 w-auto align-middle"
                   />
                 ) : null}
-              </span>
-              <p className="text-muted-foreground line-clamp-2 leading-normal">
-                {project.description}
-              </p>
-            </a>
-          </li>
+              </ItemTitle>
+              <ItemDescription>{project.description}</ItemDescription>
+            </ItemContent>
+          </Item>
         ))}
-      </ul>
+      </ItemGroup>
     </div>
   );
 };

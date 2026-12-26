@@ -25,12 +25,6 @@ export const AGENT_PAGES: AgentPage[] = [
     twin: "html",
   },
   {
-    label: "API and CLI docs",
-    path: ROUTES.DOCS,
-    summary: "Registry JSON endpoints, install commands, and project docs.",
-    twin: "html",
-  },
-  {
     label: "About",
     path: ROUTES.ABOUT,
     summary: "Organization background and team.",
