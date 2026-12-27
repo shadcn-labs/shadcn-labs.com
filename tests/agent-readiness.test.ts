@@ -64,7 +64,11 @@ const matchRoute = (route: Route, pathname: string, request: Request) => {
 const resolve = (pathname: string, request: Request) => {
   const headers = new Headers();
   let status = 200;
+  let unresolved = false;
   for (const route of config.routes) {
+    if (unresolved && route.status !== 404) {
+      continue;
+    }
     const existing =
       route.handle === "filesystem" ? findStatic(pathname) : undefined;
     if (existing) {
@@ -77,9 +81,17 @@ const resolve = (pathname: string, request: Request) => {
         headers.set(key, expand(value));
       }
       status = route.status ?? status;
+      if (route.dest === "_render") {
+        return { headers, status };
+      }
       if (route.dest) {
-        // A destination that is not a static file is rendered on demand.
-        return { file: findStatic(expand(route.dest)), headers, status };
+        const file = findStatic(expand(route.dest));
+        if (file) {
+          return { file, headers, status };
+        }
+        // Vercel answers a rewrite to a missing file with the 404 routes.
+        unresolved = true;
+        continue;
       }
       assert.ok(route.continue, `Unexpected final route ${route.src}`);
     }
@@ -170,6 +182,11 @@ describe("existing pages", () => {
         /^text\/markdown/u
       );
       assert.equal(markdown.headers.get("x-robots-tag"), null);
+      assert.ok(
+        markdown.headers
+          .get("link")
+          ?.includes(`<${ORIGIN}${pathname}>; rel="canonical"`)
+      );
     });
   }
 });

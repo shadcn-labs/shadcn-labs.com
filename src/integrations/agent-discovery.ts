@@ -121,6 +121,31 @@ const splitLongConditions = (route: VercelRoute): VercelRoute[] => {
 };
 
 const HOME_SRC = "^/$";
+const PAGE_MARKDOWN_DEST = "/$1.md";
+const RENDER_FUNCTION = "_render";
+
+// Vercel does not resolve a rewrite to a `.md` path that has no static file, so
+// live pages go straight to the function, which picks the twin in src/fetch.ts.
+const negotiateLivePages = (routes: VercelRoute[]): VercelRoute[] => {
+  const first = routes.findIndex((route) => route.dest === PAGE_MARKDOWN_DEST);
+  if (first === -1) {
+    throw new Error("Vercel output config has no Markdown page routes.");
+  }
+  const paths = AGENT_PAGES.filter((page) => page.twin === "live").map((page) =>
+    escapeRegExp(page.path.slice(1))
+  );
+  return routes.toSpliced(
+    first,
+    0,
+    ...routes
+      .filter((route) => route.dest === PAGE_MARKDOWN_DEST)
+      .map((route) => ({
+        ...route,
+        dest: RENDER_FUNCTION,
+        src: `^/(${paths.join("|")})/?$`,
+      }))
+  );
+};
 
 // Astro's catch-all serves 404.html to every client. Agents get 404.md under the
 // same conditions that give them the homepage's Markdown.
@@ -155,8 +180,8 @@ const addDiscoveryRoutes = (
   config: VercelOutputConfig,
   staticFiles: string[]
 ): VercelOutputConfig => {
-  const routes = negotiateNotFound(
-    (config.routes ?? []).flatMap(splitLongConditions)
+  const routes = negotiateLivePages(
+    negotiateNotFound((config.routes ?? []).flatMap(splitLongConditions))
   );
   const filesystem = routes.findIndex((route) => route.handle === "filesystem");
   if (filesystem === -1) {
