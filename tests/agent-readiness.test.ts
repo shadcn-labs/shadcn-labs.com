@@ -190,3 +190,22 @@ describe("existing pages", () => {
     });
   }
 });
+
+describe("organization schema", () => {
+  test("includes contact details and an address", async () => {
+    const { body } = await get("/", BROWSER);
+    const organization = [
+      ...body.matchAll(
+        /<script[^>]*type="application\/ld\+json"[^>]*>(?<json>.*?)<\/script>/gsu
+      ),
+    ]
+      .map((match) => JSON.parse(match.groups?.json ?? "null"))
+      .find((schema) => schema?.["@type"] === "Organization");
+    assert.ok(organization?.contactPoint.email);
+    assert.deepEqual(organization.address, {
+      "@type": "PostalAddress",
+      addressCountry: "IN",
+      addressLocality: "Mumbai",
+    });
+  });
+});

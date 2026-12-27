@@ -6,6 +6,11 @@ import { SOCIALS } from "@/constants/social";
 export const buildOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
+  address: {
+    "@type": "PostalAddress",
+    addressCountry: "IN",
+    addressLocality: "Mumbai",
+  },
   contactPoint: {
     "@type": "ContactPoint",
     availableLanguage: "English",
