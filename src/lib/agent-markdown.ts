@@ -84,6 +84,17 @@ ${contributors
 `;
 };
 
+export const buildNotFoundMarkdown = (origin: URL) => `# Page not found
+
+> This page does not exist on ${SITE.NAME}. It may have moved, or the URL may be wrong.
+
+Find the right page here:
+
+- [llms.txt](${new URL(AGENT_PATHS.LLMS_TXT, origin).href}): What ${SITE.NAME} offers and when to use it.
+- [Markdown sitemap](${new URL(AGENT_PATHS.SITEMAP_MARKDOWN, origin).href}): Every page's Markdown version.
+- [Home](${new URL(ROUTES.HOME, origin).href}): Project directory.
+`;
+
 export const buildSitemapMarkdown = (
   origin: URL,
   skillPages: SkillPage[]

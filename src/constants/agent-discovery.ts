@@ -4,6 +4,7 @@ export const AGENT_PATHS = {
   AI_CATALOG: "/.well-known/ai-catalog.json",
   HOME_MARKDOWN: "/index.md",
   LLMS_TXT: "/llms.txt",
+  NOT_FOUND_MARKDOWN: "/404.md",
   SITEMAP: "/sitemap.xml",
   SITEMAP_MARKDOWN: "/sitemap.md",
 } as const;
