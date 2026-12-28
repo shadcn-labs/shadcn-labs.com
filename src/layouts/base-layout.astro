@@ -64,7 +64,7 @@ const shouldNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
     </script>
   </head>
   <body class="bg-background text-foreground font-sans dark:scheme-dark">
-    <Header />
+    <Header title={title} />
 
     <main>
       <slot />
