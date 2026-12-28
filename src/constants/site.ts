@@ -23,7 +23,7 @@ export const SITE = {
     URL: "https://aniketpawar.com",
   },
   DESCRIPTION: {
-    LONG: "Open-source shadcn/ui component registries and tools for React — termcn, agentcn, ogimagecn, framecn, mcpcn, and more.",
+    LONG: "Open-source shadcn/ui component registries and tools for React — termcn, agentcn, ogimagecn, snapcn, mcpcn, and more.",
     SHORT: "Pushing the limits of shadcn/ui ecosystem",
   },
   LOCALE: "en_US",
