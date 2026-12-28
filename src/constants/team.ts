@@ -10,7 +10,7 @@ export const TEAM = [
     url: "https://remvze.com",
   },
   {
-    description: "Maintainer of framecn",
+    description: "Team member",
     name: "Indranil Maiti",
     url: "https://www.indrabuildswebsites.com",
   },
