@@ -43,12 +43,6 @@ export const PROJECTS = [
   },
   {
     category: "registries" as ProjectCategory,
-    description: "video components for React, built on Editframe",
-    name: "framecn",
-    url: "https://framecn.dev",
-  },
-  {
-    category: "registries" as ProjectCategory,
     description: "open graph image components for React, built on Satori",
     name: "ogimagecn",
     url: "https://ogimagecn.com",
