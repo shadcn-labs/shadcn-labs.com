@@ -18,6 +18,9 @@ export const SKILL_SOURCES: readonly SkillSource[] = [
     repo: "skills",
     skills: [
       "launch-shadcn-registry",
+      "component-wall",
+      "logo-rush",
+      "post-jump",
       "icon-set-generator",
       "icon-set-audit",
       "icon-set-extend",

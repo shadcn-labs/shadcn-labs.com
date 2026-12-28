@@ -10,6 +10,10 @@ const FETCH_TIMEOUT_MS = 30_000;
 const RELATIVE_URL =
   /\b(?<attribute>href|src)="(?![a-z][\d+.a-z-]*:|[#/])(?<path>[^"]+)"/giu;
 
+/** GFM autolinks swallow a closing curly quote: `“… https://example.com/”`. */
+const AUTOLINK_CLOSING_QUOTE =
+  /(?<open><a href="https?:\/\/[^"]*?)(?:%E2%80%9D|%E2%80%99)+">(?<text>[^<]*?)(?<quote>[”’]+)<\/a>/giu;
+
 /** Values the skills CLI accepts for `metadata.internal`. */
 const INTERNAL_VALUES = new Set<unknown>([true, "true", "1"]);
 
@@ -49,6 +53,9 @@ const resolveRelativeUrls = (html: string, repo: string, dir: string) => {
       `${attribute}="${new URL(path, attribute === "src" ? raw : blob).href}"`
   );
 };
+
+const unlinkClosingQuotes = (html: string) =>
+  html.replaceAll(AUTOLINK_CLOSING_QUOTE, '$<open>">$<text></a>$<quote>');
 
 /**
  * Loads every skill listed in SKILL_SOURCES from GitHub at build time.
@@ -101,7 +108,9 @@ export const skillsLoader = (): Loader => ({
           id,
           rendered: {
             ...rendered,
-            html: resolveRelativeUrls(rendered.html, repo, dir),
+            html: unlinkClosingQuotes(
+              resolveRelativeUrls(rendered.html, repo, dir)
+            ),
           },
         };
       })

@@ -13,6 +13,11 @@ export interface CatalogSkill {
 }
 
 const REPRESENTATIVE_QUERIES: Record<string, string[]> = {
+  "component-wall": [
+    "make a scrolling component wall video for my UI library",
+    "render a video of my components behind a centered logo",
+    "zoom into a chart interaction for a component demo video",
+  ],
   "icon-set-audit": [
     "audit my SVG icon set for inconsistencies",
     "why do my icons look uneven",
@@ -33,10 +38,20 @@ const REPRESENTATIVE_QUERIES: Record<string, string[]> = {
     "submit my registry to awesome-shadcn-ui and registry.directory",
     "write launch posts for a new shadcn registry",
   ],
+  "logo-rush": [
+    "make a logo rush video for my website",
+    "generate a fast logo montage from my brand assets",
+    "create a brand ident that ends in a wordmark reveal",
+  ],
   "mastra-file-agents": [
     "split Mastra agents into one directory per agent",
     "migrate a Mastra agents map to file-based agents",
     "organize agents under src/mastra/agents",
+  ],
+  "post-jump": [
+    "make a post-jump video for my website",
+    "animate my logo jumping out of a social post",
+    "generate a looping social video from a brand codebase",
   ],
   "tailwind-to-stylex": [
     "migrate Tailwind classes to StyleX",
