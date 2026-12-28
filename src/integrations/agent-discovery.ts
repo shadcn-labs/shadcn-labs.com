@@ -234,7 +234,7 @@ export const agentDiscovery = (): AstroIntegration => {
         const pages = await prerenderHtml({
           dir: fileURLToPath(dir),
           exclude: HAND_WRITTEN_TWINS,
-          // The page title is the header's <h1>, outside <main>.
+          // The header, outside <main>, supplies the page title.
           selector: "body",
           siteUrl: site.href,
         });

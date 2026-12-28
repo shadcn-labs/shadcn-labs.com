@@ -1,5 +1,5 @@
 ---
-import { NAV, UTM_PARAMS } from "@/constants/site";
+import { NAV, SITE, UTM_PARAMS } from "@/constants/site";
 import { BrandContextMenu } from "@/components/brand-context-menu";
 import { LogoType } from "@/components/logo";
 import { HeaderControls } from "@/components/header-controls";
@@ -7,6 +7,11 @@ import { SocialList } from "@/components/social-list";
 import { SOCIALS } from "@/constants/social";
 import { addQueryParams } from "@/lib/url";
 
+interface Props {
+  title?: string;
+}
+
+const { title = SITE.NAME } = Astro.props;
 const pathname = Astro.url.pathname.replace(/\/+$/u, "") || "/";
 const socialItems = SOCIALS.map((social) => ({
   ...social,
@@ -15,7 +20,8 @@ const socialItems = SOCIALS.map((social) => ({
 
 ---
 
-<header class="view-container pt-10">
+{/* Markdown twins get the page title in place of the site header. */}
+<header class="view-container pt-10" data-ai-content={`# ${title}`}>
   <div class="space-y-3">
     <div class="space-y-1">
       <BrandContextMenu client:load>
