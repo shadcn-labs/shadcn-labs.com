@@ -31,63 +31,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LINKS } from "@/constants/links";
-import { PROJECTS } from "@/constants/projects";
-
-const INQUIRY_TYPES = [
-  { label: "General", value: "general" },
-  { label: "Support", value: "support" },
-  { label: "Feature request", value: "feature-request" },
-  { label: "Bug report", value: "bug-report" },
-  { label: "Partnership", value: "partnership" },
-  { label: "Sponsorship", value: "sponsorship" },
-  { label: "Press", value: "press" },
-  { label: "Other", value: "other" },
-] as const;
-
-const INQUIRY_TYPE_LABELS = Object.fromEntries(
-  INQUIRY_TYPES.map(({ label, value }) => [value, label])
-);
-
-const CONTACT_PROJECTS = PROJECTS.filter(
-  ({ name }) => name !== "skills" && name !== "startercn"
-);
+import {
+  CONTACT_PROJECTS,
+  ContactSchema,
+  getHostname,
+  HONEYPOT_FIELD,
+  INQUIRY_TYPE_LABELS,
+  INQUIRY_TYPES,
+  LOGO_TYPES,
+  LogoSchema,
+  needsCompany,
+} from "@/lib/contact";
+import type { InquiryType } from "@/lib/contact";
 
 const PROJECT_NAMES = Object.fromEntries(
   CONTACT_PROJECTS.map(({ name }) => [name, name])
 );
-
-const MAX_LOGO_SIZE = 10_000_000;
-const LOGO_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/svg+xml",
-] as const;
-
-type InquiryType = (typeof INQUIRY_TYPES)[number]["value"];
-
-const getHostname = (value: string) => {
-  const trimmed = value.trim();
-
-  if (!trimmed || /\s/u.test(trimmed)) {
-    return null;
-  }
-
-  if (trimmed.includes("://") && !/^https?:\/\//iu.test(trimmed)) {
-    return null;
-  }
-
-  try {
-    const url = new URL(
-      /^https?:\/\//iu.test(trimmed) ? trimmed : `https://${trimmed}`
-    );
-
-    return url.username || url.password ? null : url.hostname;
-  } catch {
-    return null;
-  }
-};
 
 const getFaviconUrl = (value: string) => {
   const hostname = getHostname(value);
@@ -97,74 +56,63 @@ const getFaviconUrl = (value: string) => {
     : null;
 };
 
-const needsCompany = (inquiryType: string) =>
-  inquiryType === "sponsorship" || inquiryType === "partnership";
+/** The confirmation replaces the focused submit button, so it takes focus. */
+const focusOnMount = (node: HTMLElement | null) => node?.focus();
 
-const LogoSchema = v.pipe(
-  v.file(),
-  v.mimeType(LOGO_TYPES, "Choose a PNG, JPG, WebP, or SVG image."),
-  v.maxSize(MAX_LOGO_SIZE, "Your logo must be 10 MB or smaller.")
-);
+const SEND_FAILED =
+  "Your message could not be sent. Please try again or email us directly.";
 
-const ContactSchema = v.pipe(
-  v.object({
-    _subject: v.pipe(v.string(), v.trim(), v.nonEmpty("Enter a subject.")),
-    attachment: v.optional(LogoSchema),
-    company_name: v.string(),
-    company_website: v.string(),
-    email: v.pipe(
-      v.string(),
-      v.trim(),
-      v.email("Enter a valid email address.")
-    ),
-    inquiry_type: v.picklist(INQUIRY_TYPES.map(({ value }) => value)),
-    logo_url: v.string(),
-    message: v.pipe(v.string(), v.trim(), v.nonEmpty("Enter a message.")),
-    name: v.pipe(v.string(), v.trim(), v.nonEmpty("Enter your name.")),
-    no_emails: v.boolean(),
-    project: v.string(),
-    scope: v.string(),
-  }),
-  v.forward(
-    v.partialCheck(
-      [["inquiry_type"], ["scope"], ["project"]],
-      (input) =>
-        input.inquiry_type !== "sponsorship" ||
-        input.scope !== "project" ||
-        CONTACT_PROJECTS.some(({ name }) => name === input.project),
-      "Select the project you sponsor."
-    ),
-    ["project"]
-  ),
-  v.forward(
-    v.partialCheck(
-      [["inquiry_type"], ["company_website"]],
-      (input) =>
-        !needsCompany(input.inquiry_type) ||
-        Boolean(getHostname(input.company_website)),
-      "Enter a valid HTTP or HTTPS website URL."
-    ),
-    ["company_website"]
-  ),
-  v.forward(
-    v.partialCheck(
-      [["inquiry_type"], ["company_name"]],
-      (input) =>
-        !needsCompany(input.inquiry_type) || Boolean(input.company_name.trim()),
-      "Enter your company name."
-    ),
-    ["company_name"]
-  ),
-  v.forward(
-    v.partialCheck(
-      [["inquiry_type"], ["attachment"], ["logo_url"]],
-      (input) =>
-        !needsCompany(input.inquiry_type) ||
-        Boolean(input.attachment || input.logo_url),
-      "Upload a company logo or use your website favicon."
-    ),
-    ["attachment"]
-  )
+/** Posts to `/api/contact`; returns an error message, or `null` once sent. */
+const sendMessage = async (body: FormData) => {
+  try {
+    const response = await fetch("/api/contact", { body, method: "POST" });
+    if (response.ok) {
+      return null;
+    }
+    const result = (await response.json().catch(() => null)) as {
+      message?: string;
+    } | null;
+    return result?.message ?? SEND_FAILED;
+  } catch {
+    return "Network error. Please try again.";
+  }
+};
+
+const SubmitRow = ({
+  error,
+  isAutofilling,
+  isSending,
+}: {
+  error: string;
+  isAutofilling: boolean;
+  isSending: boolean;
+}) => (
+  <>
+    {error && <FieldError>{error}</FieldError>}
+
+    <div className="flex items-center justify-between gap-4">
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={isAutofilling || isSending}
+      >
+        {isSending ? (
+          <LoaderCircle className="animate-spin" aria-hidden="true" />
+        ) : (
+          <Send aria-hidden="true" />
+        )}
+        {isSending ? "Sending" : "Send message"}
+      </Button>
+      <span className="text-muted-foreground inline-flex items-center gap-1 text-sm">
+        or
+        <Kbd>
+          <CornerDownLeft size={14} aria-hidden="true" />
+          Enter
+        </Kbd>
+        to send
+      </span>
+    </div>
+  </>
 );
 
 /**
@@ -221,6 +169,8 @@ export const ContactForm = ({
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoError, setLogoError] = useState("");
   const [isAutofilling, setIsAutofilling] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const [isSent, setIsSent] = useState(false);
   const autofillRequest = useRef(0);
   const logoInput = useRef<HTMLInputElement>(null);
   const committedWebsite = useRef("");
@@ -330,26 +280,46 @@ export const ContactForm = ({
     setLogoPreview(file && !error ? URL.createObjectURL(file) : null);
   };
 
-  // Override Formisch's JSON-path names on controls to preserve FormSubmit's contract.
+  if (isSent) {
+    return (
+      <p ref={focusOnMount} tabIndex={-1} className="pt-2 outline-none">
+        Thanks, your message is on its way. We will reply by email.
+      </p>
+    );
+  }
+
+  // Override Formisch's JSON-path names on controls to match `/api/contact`.
   return (
     <Form
       of={form}
-      onSubmit={(_, event) => {
-        if (isAutofilling) {
+      onSubmit={async (_, event) => {
+        const element = event.target as HTMLFormElement;
+        if (isAutofilling || !element.reportValidity()) {
           return;
         }
-        const element = event.target as HTMLFormElement;
-        if (element.reportValidity()) {
-          HTMLFormElement.prototype.submit.call(element);
+        setSendError("");
+        const error = await sendMessage(new FormData(element));
+        if (error) {
+          setSendError(error);
+        } else {
+          setIsSent(true);
         }
       }}
-      action={`https://formsubmit.co/${LINKS.EMAIL}`}
+      action="/api/contact"
       method="POST"
       encType="multipart/form-data"
       className="pt-2"
     >
       <FieldGroup className="gap-4">
         {scope && <input type="hidden" name="scope" value={scope} />}
+        <input
+          type="text"
+          name={HONEYPOT_FIELD}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="hidden"
+        />
 
         <FormischField of={form} path={["name"]}>
           {(nameField) => (
@@ -624,7 +594,7 @@ export const ContactForm = ({
                       id="contact-logo-help"
                       className="text-xs"
                     >
-                      PNG, JPG, WebP, or SVG. Max 10 MB.
+                      PNG, JPG, WebP, or SVG. Max 4 MB.
                     </FieldDescription>
                     {visibleLogoError && (
                       <FieldError id="contact-logo-error" className="text-xs">
@@ -717,20 +687,11 @@ export const ContactForm = ({
           </FieldLabel>
         </Field>
 
-        <div className="flex items-center justify-between gap-4">
-          <Button type="submit" variant="primary" disabled={isAutofilling}>
-            <Send aria-hidden="true" />
-            Send message
-          </Button>
-          <span className="text-muted-foreground inline-flex items-center gap-1 text-sm">
-            or
-            <Kbd>
-              <CornerDownLeft size={14} aria-hidden="true" />
-              Enter
-            </Kbd>
-            to send
-          </span>
-        </div>
+        <SubmitRow
+          error={sendError}
+          isAutofilling={isAutofilling}
+          isSending={form.isSubmitting}
+        />
       </FieldGroup>
     </Form>
   );
